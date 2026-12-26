@@ -11,8 +11,14 @@ src/main/resources/docs/
 # Storage/log files
 /data/
 /preferences.json
+/*.log
 /*.log.*
 hs_err_pid[0-9]*.log
+
+# Local environment files, which may hold secrets
+.env
+.env.*
+!.env.example
 
 # Test sandbox files
 src/test/data/sandbox/
