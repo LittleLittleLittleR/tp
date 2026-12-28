@@ -73,6 +73,9 @@ permanent candidate ID is `1`.
 
 <img src="images/ArchitectureSequenceDiagram.png" width="574" />
 
+The diagram is simplified. `LogicManager` actually deletes the candidate from a copy of the model and saves that copy
+first, so that a failed save changes nothing. See [How `LogicManager` saves data](#how-logicmanager-saves-data).
+
 Each of the four main components (also shown in the diagram above),
 
 * defines its *API* in an `interface` with the same name as the Component.
@@ -152,11 +155,12 @@ chosen by the type of command:
    then changes the real model that the UI observes. If the command or the save fails, the real model, the filters, the
    ID counters and the data file are unchanged. The ways of changing the real model differ slightly: `add event`
    adds the exact event that was saved, so the ID in the app and in the file are the same (see
-   [Add event feature](#add-event-feature)), while the other commands run again on the real model, which gives the same
-   result because it holds the same data as the copy. The [`delete event` sequence diagram](#delete-event-feature)
-   shows the replay pattern.
-1. **All other commands** (for example `find`, `list candidates` and `view candidate`) run on the real model, and
-   the data file is saved afterwards.
+   [Add event feature](#add-event-feature)); `add job` adds the opening to the real model directly and, if the opening
+   has required skills, filters the candidate list to rejected candidates with a matching skill; and the other commands
+   run again on the real model, which gives the same result because it holds the same data as the copy. The
+   [`delete event` sequence diagram](#delete-event-feature) shows the replay pattern.
+1. **All other commands** (`find`, `list candidates`, `view candidate`, `help` and `exit`) run on the real model, and
+   the data file is saved afterwards, although these commands change no records.
 
 ### Model component
 **API** : [`Model.java`](https://github.com/AY2627S1-CS2103T-T12-1/tp/tree/master/src/main/java/seedu/hirebase/model/Model.java)
@@ -474,7 +478,8 @@ existing events, HireBase still adds it but warns the user and lists the overlap
 with the `n/`, `from/`, `to/`, `desc/` and `c/` prefixes from `CliSyntax`, and:
 
 * rejects text before the first prefix, a missing required prefix, or a repeated `n/`, `from/`, `to/` or `desc/`;
-* rejects `d/` with a hint to use `desc/`, because `d/` is a job's department;
+* rejects `d/` with a hint to use `desc/`, because `d/` is a job's department, and rejects `cancel/` with a hint to use
+  `edit event`;
 * parses both times with `ParserUtil#parseDateTime(String)`, which uses the pattern `dd/MM/uuuu HH:mm` with
   `ResolverStyle.STRICT`, so a date that does not exist (e.g. `31/04/2026`) is rejected instead of being changed to
   the nearest valid date;
@@ -556,7 +561,7 @@ candidate does not change any event.
 * **Alternative 2:** Add the event to the real model, then save, as most AddressBook-Level3 commands do.
   * Pros: Simpler.
   * Cons: If saving fails, the event is shown but not saved, and it disappears on the next launch.
-* **Alternative 3:** Save the copy, then run the command again on the real model, as `add job` does.
+* **Alternative 3:** Save the copy, then run the command again on the real model, as `delete event` does.
   * Pros: Reuses the command.
   * Cons: Relies on both runs giving the same ID. Adding the saved event guarantees it.
 
@@ -581,7 +586,9 @@ type. It splits off the first word and switches on it:
 
 * `candidate` → `parseCandidate(...)`, which returns a `ViewCommand` (see [View candidate feature](#view-candidate-feature));
 * `event` → `parseEvent(...)`, which uses `ParserUtil#parseEventId(String)` and returns a `ViewEventCommand`;
-* anything else → a `ParseException` with `ViewCommand.MESSAGE_USAGE`, which also includes the `view event` usage.
+* `calendar` → `ViewCalendarCommandParser`, which returns a `ViewCalendarCommand` (see [Calendar view](#calendar-view));
+* anything else → a `ParseException` with `ViewCommand.MESSAGE_USAGE`, which also includes the `view event` and
+  `view calendar` usage.
 
 The keyword must match exactly, so `events` and `Event` are rejected. An ID that is not a positive integer (e.g. `0`,
 `+1`, `1.5`, or a number larger than `Integer.MAX_VALUE`) is rejected with `ViewEventCommand.MESSAGE_USAGE`. Each
@@ -874,16 +881,20 @@ Null candidate or tag entries are rejected with `IllegalValueException` by the a
   only the suffix. The original file is left in place.
 * `FileUtil#tryBackUpInvalidFile(Path)` calls it with the current time. It does nothing if the file does not exist, and
   logs a warning instead of throwing if the copy fails, so a failed backup never stops HireBase from starting. On success, it
-  logs the path of the copy.
+  logs the path of the copy and returns it.
+
+`MainApp#buildDataLoadWarning(...)` turns the result into a message that names the data file and the copy, or says that no
+copy could be made. `MainApp` passes the message to `UiManager`, and `MainWindow#showStartupWarning(String)` shows it in
+the result box when the window opens.
 
 The time is a parameter of the first method so that tests can use a fixed time. The second method is the only one `MainApp`
-calls, so `MainApp` itself has no extra logic.
+calls.
 
 #### Design considerations
 
 **Aspect: How to protect the user's data**
 
-* **Alternative 1 (current choice):** Copy the invalid file, and then start empty.
+* **Alternative 1 (current choice):** Copy the invalid file, start empty, and show a warning in the result box.
   * Pros: The app always starts, the original file stays where the user expects it, and the user can fix the backup or the
     original file and restore the data.
   * Cons: Backups pile up if the user keeps launching with an invalid file. They are never deleted automatically.
@@ -891,10 +902,9 @@ calls, so `MainApp` itself has no extra logic.
   * Pros: No second file.
   * Cons: The user cannot use the app at all, which conflicts with the non-functional requirement that HireBase starts
     without crashing.
-* **Alternative 3:** Show a warning in the GUI.
-  * Pros: The user learns about the problem immediately.
-  * Cons: Needs the `UI` to read start-up problems, which the `Main` component does not currently pass on. The backup
-    is currently reported only in the log file.
+* **Alternative 3:** Copy the invalid file and start empty, but report it only in the log file.
+  * Pros: `MainApp` does not need to pass start-up problems to the `UI`.
+  * Cons: The user sees an empty app with no explanation, and may not know that a backup exists.
 
 --------------------------------------------------------------------------------------------------------------------
 
@@ -927,6 +937,8 @@ calls, so `MainApp` itself has no extra logic.
 
 Priorities: High (must have) - `* * *`, Medium (nice to have) - `* *`, Low (unlikely to have) - `*`
 
+**Implemented user stories**
+
 | Priority | As a …​        | I want to …​                                                                   | So that I can…​                                                         |
 | -------- | -------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `* * *`  | new user       | see usage instructions                                                       | refer to them when I forget how to use the app                          |
@@ -946,13 +958,7 @@ Priorities: High (must have) - `* * *`, Medium (nice to have) - `* *`, Low (unli
 | `* * *`  | tech recruiter | add an interview event to my calendar                                        | prepare the relevant details before the interview                       |
 | `* * *`  | tech recruiter | view today's upcoming events                                                 | plan my day                                                             |
 | `* *`    | tech recruiter | search for a candidate by email                                              | find their record when I am reading their emails                        |
-| `* *`    | tech recruiter | link a candidate's resume file to their profile                              | refer to their experience while screening                               |
-| `* *`    | tech recruiter | remove the resume link from a candidate's profile                            | keep the candidate's record tidy                                        |
-| `* *`    | tech recruiter | compare candidates' profiles                                                 | decide whom to interview                                                |
 | `* *`    | tech recruiter | update the interview stages of multiple candidates in one command            | process batches of shortlisted or rejected applicants efficiently       |
-| `* *`    | tech recruiter | mark a candidate as awaiting follow-up                                       | remember which candidates need action from me                           |
-| `* *`    | tech recruiter | list candidates who are awaiting follow-up                                   | prioritise pending actions and avoid overlooking applicants             |
-| `* *`    | tech recruiter | sort candidates by priority score                                            | see which candidates need my attention first                            |
 | `* *`    | tech recruiter | view this month's upcoming events                                            | get an overview of the month and plan ahead                             |
 | `* *`    | tech recruiter | view my available periods in the calendar                                    | check my availability when arranging interviews with candidates         |
 | `* *`    | tech recruiter | add an important event to my calendar                                        | avoid forgetting it                                                     |
@@ -964,6 +970,19 @@ Priorities: High (must have) - `* * *`, Medium (nice to have) - `* *`, Low (unli
 | `* *`    | tech recruiter | delete a job opening                                                         | stop outdated or closed openings from appearing                         |
 | `* *`    | tech recruiter | tag the skills required for a job opening                                    | focus on finding candidates who have those skills                       |
 | `* *`    | tech recruiter | filter previously rejected candidates with relevant skills when creating a new job opening | get an initial list of candidates to consider              |
+
+**Planned user stories**
+
+The following stories are **not implemented yet**. They describe possible future work.
+
+| Priority | As a …​        | I want to …​                                                                   | So that I can…​                                                         |
+| -------- | -------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `* *`    | tech recruiter | link a candidate's resume file to their profile                              | refer to their experience while screening                               |
+| `* *`    | tech recruiter | remove the resume link from a candidate's profile                            | keep the candidate's record tidy                                        |
+| `* *`    | tech recruiter | compare candidates' profiles                                                 | decide whom to interview                                                |
+| `* *`    | tech recruiter | mark a candidate as awaiting follow-up                                       | remember which candidates need action from me                           |
+| `* *`    | tech recruiter | list candidates who are awaiting follow-up                                   | prioritise pending actions and avoid overlooking applicants             |
+| `* *`    | tech recruiter | sort candidates by priority score                                            | see which candidates need my attention first                            |
 | `* *`    | tech recruiter | archive candidates I no longer actively manage                               | keep my daily searches focused while preserving their information       |
 | `*`      | tech recruiter | set a reminder for an event                                                  | avoid missing it                                                        |
 | `*`      | tech recruiter | delete a reminder                                                            | avoid being distracted by unimportant notifications                     |
@@ -980,7 +999,7 @@ Priorities: High (must have) - `* * *`, Medium (nice to have) - `* *`, Low (unli
 
 1.  User submits add candidate command with candidate details
 2.  HireBase adds the candidate with default interview stage SCREENING and a unique ID
-3.  HireBase refreshes the candidate list and highlights the new entry
+3.  HireBase shows the full candidate list, including the new entry
 4.  HireBase displays a success message
 
     Use case ends.
@@ -1060,7 +1079,7 @@ Priorities: High (must have) - `* * *`, Medium (nice to have) - `* *`, Low (unli
 
 1.  User submits add job opening command with details
 2.  HireBase adds the job opening with a unique ID
-3.  HireBase refreshes the job opening list and highlights the new entry
+3.  HireBase refreshes the job opening list, including the new entry
 4.  HireBase displays a success message
 
     Use case ends.
@@ -1158,11 +1177,11 @@ Priorities: High (must have) - `* * *`, Medium (nice to have) - `* *`, Low (unli
 
       Use case ends.
 
-**Use case: UC8 - Update candidate status**
+**Use case: UC8 - Edit a candidate's details**
 
 **MSS**
 
-1. User submits update candidate command
+1. User submits edit candidate command with the candidate ID and the new details
 2. HireBase updates candidate details
 3. HireBase shows the updated candidate list
 4. HireBase displays a success message
@@ -1368,7 +1387,7 @@ The following requirements describe the intended quality attributes and operatin
 
 **Privacy:** Candidate data should be stored only on the recruiter's local machine and should not be transmitted over a network.
 
-**Data file robustness:** If the data file is missing or edited into an invalid format, HireBase should start without crashing and inform the user of the problem, rather than silently discarding the data. If a linked resume file has been moved or deleted, HireBase should show an error message instead of crashing.
+**Data file robustness:** If the data file is missing or edited into an invalid format, HireBase should start without crashing and inform the user of the problem, rather than silently discarding the data. When resume links are added (planned), HireBase should show an error message instead of crashing if a linked file has been moved or deleted.
 
 **Distribution size:** The distributed JAR file should not exceed 100 MB.
 
@@ -1376,11 +1395,11 @@ The following requirements describe the intended quality attributes and operatin
 
 **API (Application Programming Interface):** The operations a software component exposes so that other components can interact with it without depending on its internal implementation.
 
-**Archived candidate:** A candidate whom the recruiter no longer actively manages. Their record is kept for use in future vacancies.
+**Archived candidate (planned):** A candidate whom the recruiter no longer actively manages. Their record is kept for use in future vacancies.
 
 **Available period:** A time period in the recruiter's calendar during which no event is scheduled.
 
-**Awaiting follow-up:** The state of a candidate for whom the recruiter has a pending action, such as replying to them or confirming an interview.
+**Awaiting follow-up (planned):** The state of a candidate for whom the recruiter has a pending action, such as replying to them or confirming an interview.
 
 **Calendar event:** An entry in HireBase's local calendar with a date and time, such as an interview.
 
@@ -1416,15 +1435,15 @@ The following requirements describe the intended quality attributes and operatin
 
 **Recruiter:** The HireBase user who maintains candidate records and manages recruitment activities.
 
-**Reminder:** A notification attached to a calendar event to remind the recruiter of it.
+**Reminder (planned):** A notification attached to a calendar event to remind the recruiter of it.
 
-**Resume:** A candidate's CV, stored as a file on the recruiter's computer. HireBase keeps a reference to the file rather than a copy.
+**Resume (planned):** A candidate's CV, stored as a file on the recruiter's computer. HireBase would keep a reference to the file rather than a copy.
 
 **Scheduling conflict:** A situation where two or more calendar events overlap in time.
 
 **Screening notes:** A recruiter's observations from an initial assessment of a candidate's suitability for a role.
 
-**Source:** The channel through which a recruiter found a candidate, such as a referral or a job board.
+**Source (planned):** The channel through which a recruiter found a candidate, such as a referral or a job board.
 
 **Target role:** The type of position a candidate is being considered for, such as a software engineering role.
 
@@ -1839,8 +1858,8 @@ add candidate n/High Priority p/91234567 e/priority.high@example.com a/Singapore
       Expected: The same error as the previous test case.
 
    1. Test case: `view events 1`<br>
-      Expected: An invalid-format error, followed by the `view` usage, which lists both `view candidate` and
-      `view event`.
+      Expected: An invalid-format error, followed by the `view` usage, which lists `view candidate`, `view event` and
+      `view calendar`.
 
 ### Editing or cancelling an event
 
@@ -1968,11 +1987,12 @@ add candidate n/High Priority p/91234567 e/priority.high@example.com a/Singapore
 1. A failed save
 
    1. Prerequisites: Add a new event with `add event n/Debrief from/07/11/2026 09:00 to/07/11/2026 10:00`, and note its ID,
-      say `#E3`. Then make the data file read-only so that HireBase cannot write to it.
+      say `#E3`. While HireBase is still running, open `data/hirebase.json` in a text editor, add a space at the end, and
+      save it. HireBase refuses to overwrite a data file that something else has changed.
 
-   1. Test case: `delete event E3`<br>
-      Expected: An error says that the data could not be saved. The event stays in the Calendar tab, and `view event E3` still
-      shows it.
+   1. Test case: `delete event E3` (replace `E3` with the number of the ID)<br>
+      Expected: An error says that the changes could not be saved and the event was not deleted. `view event E3` still
+      shows it. Close the window and launch HireBase again before testing anything else.
 
 ### Managing job openings
 
@@ -2057,9 +2077,10 @@ add candidate n/High Priority p/91234567 e/priority.high@example.com a/Singapore
       invalid change, such as deleting its last `}` or setting a candidate's `"priorityScore"` to `"High"`.
 
    1. Test case: Launch HireBase.<br>
-      Expected: The app opens with no candidates, job openings or events. A new file
+      Expected: The app opens with no candidates, job openings or events. The result box says that the data file could
+      not be read, and names the copy. A new file
       `data/hirebase-invalid-<yyyyMMdd-HHmmss>.json` with the same invalid content appears next to `hirebase.json`, and the
-      original `hirebase.json` is still there. `hirebase.log` has a warning that says the invalid data file was copied.
+      original `hirebase.json` is still there. `hirebase.log.0` has a warning that says the invalid data file was copied.
 
    1. Test case: Run `add job t/Software Engineer d/Engineering desc/Build backend services.`<br>
       Expected: `hirebase.json` now holds only the new job opening. The backup file is unchanged.
@@ -2111,10 +2132,10 @@ For exact end-time, leap-day and midnight boundaries, repeat the corresponding a
 1. Invalid input
 
    1. Test case: `view calendar period/year`<br>
-      Expected: `Period must be one of [today, week, month] (ignoring case).` The Calendar tab, its period and its filters do not change.
+      Expected: An invalid-format error, followed by the `view calendar` usage. The Calendar tab, its period and its filters do not change.
 
    1. Test case: `view calendar upcoming/yes`<br>
-      Expected: `Calendar filters must be true or false (ignoring case).` Nothing changes.
+      Expected: The same error as the previous test case. Nothing changes.
 
    1. Other incorrect commands to try: `view calendar week`, `view calendar period/week period/month`<br>
-      Expected: An invalid-format error, followed by the `view calendar` usage. Nothing changes.
+      Expected: The same error as the previous test case. Nothing changes.
