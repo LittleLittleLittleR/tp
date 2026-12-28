@@ -3,9 +3,13 @@ layout: page
 title: User Guide
 ---
 
-HireBase is a **keyboard-driven CLI application** that helps you manage candidates, their recruitment details,
-local job openings and a calendar of saved events. It is designed to be simple, fast, and efficient, by streamlining
-the management of high-volume candidate tracking for tech recruiters through an optimized, keyboard-first interface.
+HireBase is a **desktop app for tech recruiters who manage many candidates at once**. It keeps your candidates, job
+openings and interview schedule in one place. You type commands instead of clicking through screens, and the results
+appear in a window.
+
+This guide assumes that you can open a terminal on your computer. You do not need any programming knowledge.
+If you are new to HireBase, start with the [Quick start](#quick-start). If you have used it before, go to the
+[Command summary](#command-summary).
 
 - Table of Contents
   {:toc}
@@ -50,6 +54,14 @@ the management of high-volume candidate tracking for tech recruiters through an 
 ---
 
 ## Features
+
+| To work with | See |
+| --- | --- |
+| **Candidates** | [add](#adding-a-candidate-add-candidate), [list or filter](#listing-candidates-list-candidates), [find](#searching-candidates-by-name-or-email-find), [view](#viewing-a-candidates-full-details-view-candidate), [edit](#editing-a-candidate-edit-candidate), [note](#adding-or-updating-a-candidates-note-note), [priority](#candidate-priority-scores), [delete](#deleting-a-candidate-delete-candidate) |
+| **Interview stages** | [stage](#changing-candidates-interview-stages-stage-candidate), [accept](#accepting-candidates-accept-candidate), [reject](#rejecting-candidates-reject-candidate) |
+| **Job openings** | [overview](#managing-job-openings), [add](#adding-a-job-opening-add-job), [list](#listing-job-openings-list-jobs), [edit](#editing-a-job-opening-edit-job), [delete](#deleting-a-job-opening-delete-job), [worked example](#example-create-review-and-close-an-opening) |
+| **Events and calendar** | [calendar tab](#viewing-the-calendar), [view calendar](#viewing-the-calendar-from-the-command-box-view-calendar), [add](#adding-an-event-add-event), [view](#viewing-an-events-full-details-view-event), [edit or cancel](#editing-or-cancelling-an-event-edit-event), [delete](#deleting-an-event-delete-event) |
+| **The app and your data** | [help](#viewing-help-help), [switch tabs](#switching-between-candidates-job-openings-and-the-calendar), [clear](#clearing-all-entries-clear), [exit](#exiting-the-program-exit), [saving](#saving-the-data), [data file](#editing-the-data-file) |
 
 <div markdown="block" class="alert alert-info">
 
@@ -106,7 +118,8 @@ Not sure of a candidate's ID? Use `find` with their name or email, then read the
 
 ### Viewing help: `help`
 
-Shows a message explaining how to access the help page.
+Opens a window with the address of this guide and a **Copy URL** button. You can also press `F1`, or choose
+**Help** from the `Help` menu.
 
 ![help message](images/helpMessage.png)
 
@@ -120,6 +133,9 @@ Format: `add candidate n/NAME p/PHONE e/EMAIL a/ADDRESS s/SKILL [s/MORE_SKILLS].
 
 * A candidate must have at least one skill (`s/`) and exactly one target role (`r/`).
 * A name is 1–100 characters long, starts with a letter, and contains only letters, spaces, hyphens and apostrophes.
+* A phone number has 3 to 15 digits, with an optional `+` in front. It cannot contain spaces or hyphens.
+* An email has the form `name@domain`, for example `amy.tan@example.com`.
+* An address can contain any text, but cannot be blank.
 * A skill is 1 to 30 characters long and may contain letters, digits, spaces and `+ # . /`. Repeating `s/` adds more skills; duplicates that differ only in letter case are merged.
 * A role is 1 to 100 characters long and may contain letters, digits, spaces, hyphens and slashes.
 * `priority/` is optional. Use `1` for Low, `2` for Medium, or `3` for High. Omitting it gives the candidate
@@ -211,7 +227,8 @@ Long details wrap
 across lines; scroll the list to read additional content. An empty jobs tab shows `No job openings found.`
 Cards update after adding, editing, deleting or clearing records. After a deletion, all remaining openings keep their IDs.
 
-Successful job commands select the Job openings tab. Successful candidate commands, including `find`, select
+Successful job commands select the Job openings tab, except that [`add job`](#adding-a-job-opening-add-job) with required
+skills selects the Candidates tab to show a shortlist. Successful candidate commands, including `find`, select
 the Candidates tab. Adding an event successfully selects Calendar and keeps its current period and filters. `view calendar` also
 selects Calendar, and sets the period and filters that you give it.
 Failed commands keep the current tab and displayed data unchanged. `clear` keeps the active tab and removes
@@ -303,6 +320,8 @@ The command reports how many candidates matched, or that none matched. This shor
 it does not change candidate records or assign them to the opening. Use `list candidates` to clear the filter and
 show all candidates. Adding an opening without required skills continues to select the Job openings tab.
 
+![Adding a job opening shows one rejected candidate with matching skills](images/job-shortlist.png)
+
 An opening is a duplicate if both its title and department match an existing opening after normalization,
 ignoring case. Descriptions and required skills do not determine uniqueness. The same title in a different department is allowed.
 For example, after adding `Software Engineer` in `Engineering`, adding `software engineer` in `ENGINEERING`
@@ -348,12 +367,14 @@ Each entry shows its permanent positive-integer ID, title, department, full desc
 in different departments are displayed separately. The number identifies the opening, even if it is no longer
 at that list position. Gaps are expected after deletions.
 
+![The Job openings tab after running list jobs](images/list-jobs.png)
+
 Command feedback examples:
 
 | Command | Feedback |
 | --- | --- |
 | `list jobs` (no openings saved) | `No job openings found.` |
-| `list jobs` (one Software Engineer opening saved) | `Listed 1 job opening.<br><br>1. Software Engineer — Engineering<br>Description: Build backend services using Java.<br>Required skills: None` |
+| `list jobs` (one Software Engineer opening saved) | `Listed 1 job opening.`<br><br>`1. Software Engineer — Engineering`<br>`Description: Build backend services using Java.`<br>`Required skills: None` |
 | `list jobs 2` | `The list jobs command does not accept parameters. Usage: list jobs` |
 
 The result starts with `Listed N job openings.` (or `Listed 1 job opening.` for a single opening).
@@ -492,8 +513,8 @@ preserving their contact details and note. Editing a note also preserves skills 
 Edited recruitment details appear on the candidate card and are saved locally.
 Older records without skills or a target role can still be loaded and edited.
 
-The existing address and tag fields remain supported. Supplying tags replaces the entire tag set;
-`t/` with no value clears tags.
+You can also label a candidate with tags, for example `edit candidate 1 t/referral t/urgent`. A tag is one word made up
+of letters and digits (`A-Z`, `a-z`, `0-9`). Supplying tags replaces the entire tag set; `t/` with no value clears tags.
 
 ### Searching candidates by name or email: `find`
 
@@ -733,10 +754,13 @@ Format: `add event n/NAME from/DD/MM/YYYY HH:MM to/DD/MM/YYYY HH:MM [desc/DESCRI
 * The new event is given the next unused event ID, shown as `#N` in the result. Event IDs are separate from candidate and job IDs, and are never reused, even after `clear`.
 
 **Overlapping events:** if the new event overlaps any existing event, HireBase still adds it and lists the events it
-overlaps, with their IDs, so you can reschedule one of theso you can move or cancel one of them with [`edit event`](#editing-or-cancelling-an-event-edit-event), or remove it with [`delete event`](#deleting-an-event-delete-event).m or remove it with [`delete event`](#deleting-an-event-delete-event). 
+overlaps, with their IDs. You can then move or cancel one of them with
+[`edit event`](#editing-or-cancelling-an-event-edit-event), or remove it with
+[`delete event`](#deleting-an-event-delete-event).
 Cancelled events do not count, and an event that starts exactly when another ends does not overlap it. Past events still count.
 
 **Caution:** `d/` is not a parameter of `add event` (it is a job's department). Use `desc/` for the description.
+`cancel/` is not accepted either: add the event first, then cancel it with `edit event`.
 Like other commands, a value cannot contain a parameter prefix after a space: in `n/Talk to/Bob`, ` to/` starts a
 new field.
 
@@ -909,7 +933,9 @@ Format: `exit`
 
 ### Saving the data
 
-HireBase automatically saves data after commands, except the read-only `list jobs`, `view event` and `view calendar` commands. You do not need to save manually.
+HireBase automatically saves data after every successful command, so you do not need to save manually. This includes
+commands that do not change any records, such as `find`, `list candidates`, `view candidate`, `help` and `exit`. The only
+exceptions are `list jobs`, `view event` and `view calendar`, which never write to the data file.
 Candidate records, job openings and events are saved together in the same data file and loaded on the next launch.
 If another HireBase window or an external editor changes that file, this window cannot overwrite those newer
 changes. Close this application window using its close button, then reopen HireBase to load the latest data
@@ -982,7 +1008,7 @@ The file must contain exactly one JSON object. Duplicate field names, including 
 non-whitespace content after the object make the file invalid and trigger the backup/recovery described below.
 
 <div markdown="span" class="alert alert-warning">:exclamation: **Caution:**
-If your changes make the data file invalid, HireBase starts with no candidates, job openings or events at the next run. Before that happens, it copies the invalid file to `[JAR file location]/data/hirebase-invalid-<yyyyMMdd-HHmmss>.json` so that you can fix it and restore your data, and the result box shows a message naming that copy. The original file stays in place until you run a command that saves data (`list jobs` does not save). Still, we recommend backing up the file before editing it.<br>
+If your changes make the data file invalid, HireBase starts with no candidates, job openings or events at the next run. Before that happens, it copies the invalid file to `[JAR file location]/data/hirebase-invalid-<yyyyMMdd-HHmmss>.json` so that you can fix it and restore your data, and the result box shows a message naming that copy. The original file stays in place until you run a command that [saves data](#saving-the-data), which includes `find`, `help` and `exit`. To leave without replacing it, close the window instead of running `exit`. Still, we recommend backing up the file before editing it.<br>
 Furthermore, certain edits can cause the HireBase to behave in unexpected ways (e.g., if a value entered is outside of the acceptable range). Therefore, edit the data file only if you are confident that you can update it correctly.
 </div>
 
@@ -991,7 +1017,7 @@ Furthermore, certain edits can cause the HireBase to behave in unexpected ways (
 ## FAQ
 
 **Q**: How do I transfer my data to another computer?<br>
-**A**: Install the app on the other computer and overwrite the data file it creates with the data file from your previous HireBase home folder.
+**A**: Install the app on the other computer. Before you start it, copy the `data` folder from your previous HireBase home folder into the new home folder.
 
 ---
 
@@ -1029,7 +1055,7 @@ Invalid window preferences are reset to defaults on launch. This includes a null
 | **Delete job** | `delete job ID`<br> e.g., `delete job 2` |
 | **Add event** | `add event n/NAME from/DD/MM/YYYY HH:MM to/DD/MM/YYYY HH:MM [desc/DESCRIPTION] [c/CANDIDATE_ID]...`<br> e.g., `add event n/Interview with Alex from/05/11/2026 14:00 to/05/11/2026 15:00 c/1` |
 | **View event** | `view event EVENT_ID`<br> e.g., `view event 1` |
-| **Edit or cancel event** | `edit event EVENT_ID [n/NAME] [desc/DESCRIPTION] [from/DD/MM/YYYY HH:MM] [to/DD/MM/YYYY HH:MM] [c/CANDIDATE_ID]... [cancel/true\|false]`<br> e.g., `edit event 1 cancel/true` |
+| **Edit or cancel event** | `edit event EVENT_ID [n/NAME] [desc/DESCRIPTION] [from/DD/MM/YYYY HH:MM] [to/DD/MM/YYYY HH:MM] [c/CANDIDATE_ID]... [cancel/BOOLEAN]`<br> e.g., `edit event 1 cancel/true` |
 | **Delete event** | `delete event EVENT_ID`<br> e.g., `delete event 1` |
 | **Clear** | `clear` |
 | **Help** | `help` |

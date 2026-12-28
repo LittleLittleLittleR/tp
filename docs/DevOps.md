@@ -32,11 +32,17 @@ The following commands perform common Gradle tasks.
   * `./gradlew test`: Runs all tests.
   * `./gradlew clean test`: Cleans the project before running all tests
 
+* **`check`**: Runs all tests and both code style checks.<br>
+  **`coverage`**: Runs all tests and writes a coverage report to `build/reports/jacoco/coverage`.
+
 --------------------------------------------------------------------------------------------------------------------
 
 ## Continuous integration (CI)
 
 This project uses GitHub Actions for CI. The necessary workflow configuration files are in `.github/workflows`. No further setup is required.
+
+For every push and pull request, CI runs `./gradlew check coverage` with JDK 25 on Linux, macOS and Windows. The Linux job
+also runs the [repository-wide checks](#repository-wide-checks) and uploads the coverage data.
 
 ### Code coverage
 

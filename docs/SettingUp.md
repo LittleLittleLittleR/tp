@@ -16,7 +16,15 @@ title: Setting up and getting started
 Follow the steps below precisely. The setup may fail if you skip or change a step.
 </div>
 
-First, **fork** this repo, and **clone** the fork into your computer.
+First, **fork** this repo, and **clone** the fork into your computer. You need **JDK 25**. Gradle downloads the other
+dependencies, including JavaFX, the first time you build.
+
+To check that everything works from a terminal, run these commands in the project folder (on Windows, use `gradlew.bat`
+instead of `./gradlew`):
+
+1. `./gradlew run` to start HireBase. In the project folder, it creates `preferences.json` when it starts, and
+   `data/hirebase.json` after the first command that saves data. Git ignores both.
+1. `./gradlew check` to run the tests and code style checks. See the [Testing guide](Testing.md) for details.
 
 If you plan to use IntelliJ IDEA (highly recommended):
 1. **Configure the JDK**: Follow the guide [_[se-edu/guides] IDEA: Configuring the JDK_](https://se-education.org/guides/tutorials/intellijJdk.html) to ensure IntelliJ is configured to use **JDK 25**.
@@ -45,10 +53,11 @@ If you plan to use IntelliJ IDEA (highly recommended):
 
 1. **Learn the design**
 
-   When you are ready to start coding, we recommend that you get some sense of the overall design by reading about [AddressBook’s architecture](DeveloperGuide.md#architecture).
+   When you are ready to start coding, we recommend that you get some sense of the overall design by reading about [HireBase’s architecture](DeveloperGuide.md#architecture).
 
 1. **Do the tutorials**
-   These tutorials will help you get acquainted with the codebase.
+   These tutorials use AddressBook-Level3, the project that HireBase is based on. The overall structure is the same, but
+   some class names and details differ.
 
    * [Tracing code](https://se-education.org/guides/tutorials/ab3TracingCode.html)
    * [Adding a new command](https://se-education.org/guides/tutorials/ab3AddRemark.html)
