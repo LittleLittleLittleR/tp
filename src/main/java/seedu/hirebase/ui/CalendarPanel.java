@@ -36,7 +36,8 @@ import seedu.hirebase.model.calendar.Day;
 import seedu.hirebase.model.event.Event;
 
 /**
- * A read-only calendar with day, week and month views and independent status/time filters.
+ * A read-only calendar with day, week and month views, buttons to move to other dates,
+ * and independent status/time filters.
  * All matching events are stacked, including overlapping events. Options do not modify model data.
  */
 public class CalendarPanel extends UiPart<Region> {
@@ -173,9 +174,24 @@ public class CalendarPanel extends UiPart<Region> {
         if (updatingControls || periodSelector.getValue() == null) {
             return;
         }
-        options = new CalendarViewOptions(periodSelector.getValue(),
-                cancelledOnly.isSelected(), upcomingOnly.isSelected());
+        options = options.withPeriod(periodSelector.getValue())
+                .withCancelledOnly(cancelledOnly.isSelected()).withUpcomingOnly(upcomingOnly.isSelected());
         refresh();
+    }
+
+    @FXML
+    private void showPreviousPeriod() {
+        setOptions(options.movedBy(-1, LocalDate.now(clock)));
+    }
+
+    @FXML
+    private void showCurrentPeriod() {
+        setOptions(options.withoutDate());
+    }
+
+    @FXML
+    private void showNextPeriod() {
+        setOptions(options.movedBy(1, LocalDate.now(clock)));
     }
 
     private void refreshIfNeeded() {
@@ -208,7 +224,7 @@ public class CalendarPanel extends UiPart<Region> {
     private void rebuildGrid(List<Day> days) {
         calendarGrid.getChildren().clear();
         calendarGrid.getColumnConstraints().clear();
-        boolean singleDay = options.getPeriod() == Period.TODAY;
+        boolean singleDay = options.getPeriod() == Period.DAY;
         int columns = singleDay ? 1 : WEEKDAYS.size();
         calendarGrid.setMinWidth(singleDay ? 0 : columns * DAY_MIN_WIDTH + (columns - 1) * GRID_GAP);
         for (int column = 0; column < columns; column++) {
@@ -276,7 +292,7 @@ public class CalendarPanel extends UiPart<Region> {
 
     private static String periodLabel(Period period) {
         return switch (period) {
-            case TODAY -> "Today";
+            case DAY -> "Day";
             case WEEK -> "Week";
             case MONTH -> "Month";
         };

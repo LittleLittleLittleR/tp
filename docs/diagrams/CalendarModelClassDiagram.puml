@@ -17,6 +17,7 @@ class CalendarViewOptions {
   -period: Period
   -cancelledOnly: boolean
   -upcomingOnly: boolean
+  -date: LocalDate
   +createCalendar(events, now): Calendar
 }
 

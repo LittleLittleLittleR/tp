@@ -229,32 +229,37 @@ Cards update after adding, editing, deleting or clearing records. After a deleti
 
 Successful job commands select the Job openings tab, except that [`add job`](#adding-a-job-opening-add-job) with required
 skills selects the Candidates tab to show a shortlist. Successful candidate commands, including `find`, select
-the Candidates tab. Adding an event successfully selects Calendar and keeps its current period and filters. `view calendar` also
-selects Calendar, and sets the period and filters that you give it.
+the Candidates tab. Adding an event successfully selects Calendar and keeps its current period, date and filters. `view calendar` also
+selects Calendar, and sets the period, date and filters that you give it.
 Failed commands keep the current tab and displayed data unchanged. `clear` keeps the active tab and removes
 all candidates, job openings and events. On launch, the Candidates tab is selected.
 
 ### Viewing the calendar
 
-Open **Calendar** to browse saved events. Choose **Today**, **Week** or **Month** from the dropdown. You can also set
-the same period and filters from the command box with
+Open **Calendar** to browse saved events. Choose **Day**, **Week** or **Month** from the dropdown. You can also set
+the same period, date and filters from the command box with
 [`view calendar`](#viewing-the-calendar-from-the-command-box-view-calendar):
 
 ![Calendar showing a Sunday-to-Saturday week](images/calendar-week.png)
 
 | View | Dates shown |
 | --- | --- |
-| **Today** | The current local date. |
-| **Week** | The current week, from Sunday through Saturday, including across month or year boundaries. |
-| **Month** | The current calendar month, from its first day to its last day. |
+| **Day** | One date. |
+| **Week** | One week, from Sunday through Saturday, including across month or year boundaries. |
+| **Month** | One calendar month, from its first day to its last day. |
 
-In v1.5, these are **current-period views only**. There are no controls to navigate to another week or month.
-For example, on **31 October 2026**, an event on **2 November 2026** can be saved but cannot be seen in any of
-the three views: it is outside that day, the week of 25–31 October and the month of October. The available
-dates change automatically as your computer's local date advances. The checkboxes do not extend the date range.
+To see other dates, use the buttons beside the dropdown:
 
-The calendar starts in **Week** with both checkboxes clear each time you launch HireBase.
-Dates and times follow your computer's local clock, and the displayed period updates automatically as the date changes.
+- **Previous** and **Next** move by one day, week or month, depending on the selected view.
+- **Today** returns to the day, week or month that contains today.
+
+To jump straight to a date that is far away, use [`view calendar`](#viewing-the-calendar-from-the-command-box-view-calendar)
+with `date/`, for example `view calendar period/month date/05/03/2027`.
+
+The calendar starts in **Week**, showing the current week with both checkboxes clear, each time you launch HireBase.
+Dates and times follow your computer's local clock. The calendar moves to the new day, week or month automatically as
+the date changes, unless you have moved to another date. It then stays on that date, even if you change the view, until
+you press **Today** or move back to the current period.
 
 - With **Cancelled only** clear, cancelled events are hidden. Select it to show only cancelled events instead.
   Cancel an event with [`edit event`](#editing-or-cancelling-an-event-edit-event), for example `edit event 1 cancel/true`.
@@ -268,18 +273,18 @@ The heading shows the selected date range. Days without matching events are stil
 that period after both filters are applied. With **Upcoming only** selected, the entries and count update
 automatically as events end. Saved record changes also update the view.
 
-Adding an event keeps the selected period and filters, so it appears only if its date and status match the current view.
+Adding an event keeps the selected period, date and filters, so it appears only if its date and status match the current view.
 If a newly added event is hidden, the success message and any overlap warning are followed by:
 
 `Saved successfully, but not shown in the current calendar view. Check the selected period and filters.`
 
-The event has been saved even when it is outside the available current-period views. A visible new event does
+The event has been saved even when it is outside the dates shown. A visible new event does
 not show this extra hint. Switching tabs and changing calendar controls only change what you see; they do not
-edit events or save data. The selected period and checkboxes are remembered while the app remains open and
+edit events or save data. The selected period, date and checkboxes are remembered while the app remains open and
 reset on the next launch.
 
 You can use the calendar without a mouse: use **Tab** and **Shift+Tab** to move focus, arrow keys on the tab
-headers or dropdown to change the selection, and **Space** to toggle a focused checkbox.
+headers or dropdown to change the selection, and **Space** to press a focused button or toggle a focused checkbox.
 
 ### Adding a job opening: `add job`
 
@@ -599,12 +604,15 @@ Sample feedback:
 
 ### Viewing the calendar from the command box: `view calendar`
 
-Selects the Calendar tab and applies the selected period and filters, just like changing the calendar controls.
+Selects the Calendar tab and applies the given period, date and filters, just like changing the calendar controls.
 The command is read-only; it does not change or save events.
 
-Format: `view calendar [period/PERIOD] [cancelled/BOOLEAN] [upcoming/BOOLEAN]`
+Format: `view calendar [period/PERIOD] [date/DD/MM/YYYY] [cancelled/BOOLEAN] [upcoming/BOOLEAN]`
 
-- `period/` accepts `today`, `week` or `month` (case-insensitive). If omitted, the period is `week`.
+- `period/` accepts `day`, `week` or `month` (case-insensitive). If omitted, the period is `week`.
+- `date/` shows the day, week or month that contains that date. If omitted, the calendar shows the current period.
+  The date must exist and use two digits for the day and month, as in `05/03/2027`.
+- `period/today` also works, and shows today. It cannot be combined with `date/`.
 - `cancelled/` controls **Cancelled only**, and `upcoming/` controls **Upcoming only**. Each accepts `true` or
   `false` (case-insensitive); omitted filters default to `false`.
 - Each parameter can appear at most once. Write each prefix directly before its value, as in `period/month`;
@@ -613,20 +621,19 @@ Format: `view calendar [period/PERIOD] [cancelled/BOOLEAN] [upcoming/BOOLEAN]`
 Examples:
 
 - `view calendar period/month upcoming/true` shows the current month and only events that have not ended.
+- `view calendar period/month date/05/03/2027` shows March 2027.
 - `view calendar period/today cancelled/true` shows today's cancelled events.
 - `view calendar` selects the current week with both filters cleared.
-
-The calendar still displays only the current day, week or month; this command does not navigate to another date range.
 
 Sample feedback:
 
 | Command | Feedback |
 | --- | --- |
-| `view calendar`, `view calendar period/TODAY cancelled/FALSE` | `Showing calendar.` The Calendar tab is selected with the requested period and filters. |
-| `view calendar period/year`, `view calendar cancelled/maybe`, `view calendar upcoming/yes` | `Invalid command format!` followed by the `view calendar` usage (the period must be `today`, `week` or `month`, and the filters must be `true` or `false`). |
+| `view calendar`, `view calendar period/TODAY cancelled/FALSE` | `Showing calendar.` The Calendar tab is selected with the requested period, date and filters. |
+| `view calendar period/year`, `view calendar date/31/02/2027`, `view calendar upcoming/yes` | `Invalid command format!` followed by the `view calendar` usage (the period must be `day`, `week` or `month`, the date must exist, and the filters must be `true` or `false`). |
 | `view calendar x`, `view calendar period/today period/week` | `Invalid command format!` followed by the `view calendar` usage (text before the first prefix, or a repeated prefix, is not accepted). |
 
-An invalid command leaves the Calendar tab, its period and its filters unchanged.
+An invalid command leaves the Calendar tab, its period, its date and its filters unchanged.
 
 ### Adding or updating a candidate's note: `note`
 
@@ -779,9 +786,9 @@ Warning: this event overlaps with 1 existing event(s). It was still added:
 #1 Interview with Alex (05/11/2026 14:00 to 05/11/2026 15:00)
 ```
 
-After a successful addition, HireBase selects **Calendar** while keeping its period and filters. If they hide
+After a successful addition, HireBase selects **Calendar** while keeping its period, date and filters. If they hide
 the new event, an extra hint confirms that it was saved; see [Viewing the calendar](#viewing-the-calendar).
-The v1.5 calendar cannot navigate to dates outside its current day, week or month.
+To see an event on another date, use the **Previous** and **Next** buttons, or `view calendar` with `date/`.
 
 The event is saved before it is shown. If saving fails, HireBase reports `Could not save changes. The event was not
 added. Check storage permissions and available disk space, then try again.` and nothing changes; the event ID is not
@@ -859,7 +866,7 @@ Format: `edit event EVENT_ID [n/NAME] [desc/DESCRIPTION] [from/DD/MM/YYYY HH:MM]
   The event is not counted as overlapping with itself. Restoring a cancelled event checks overlaps too.
 - The permanent event ID and event order are preserved, as are candidate records, job openings, the current tab,
   and candidate search filters. Updates are saved automatically and retained after restarting HireBase.
-  The calendar refreshes using its current period and filters: cancellation hides an event from the default view
+  The calendar refreshes using its current period, date and filters: cancellation hides an event from the default view
   and makes it eligible for the cancelled-only view, while restoration reverses that behaviour.
 - Invalid fields, unknown prefixes, duplicate single-value prefixes, nonexistent event or candidate IDs, and invalid
   resulting times leave the event unchanged. A failed save also leaves the original event in the application.
@@ -940,7 +947,7 @@ Candidate records, job openings and events are saved together in the same data f
 If another HireBase window or an external editor changes that file, this window cannot overwrite those newer
 changes. Close this application window using its close button, then reopen HireBase to load the latest data
 before retrying. Use one window for changes; the `exit` command may also report the save error in a stale window.
-Changing calendar controls does not save the data file; the selected calendar period and filters are temporary.
+Changing calendar controls does not save the data file; the selected calendar period, date and filters are temporary.
 Older data files without a `jobs` field still load normally, with an empty job-opening list.
 Events are saved in the same file. Older data files without an `events` field load normally, with no events.
 If HireBase cannot read the data file when it starts, it copies the file to `hirebase-invalid-<yyyyMMdd-HHmmss>.json`
@@ -1028,9 +1035,6 @@ Invalid window preferences are reset to defaults on launch. This includes a null
 
 1. **When using multiple screens**, if you move the application to a secondary screen, and later switch to using only the primary screen, the GUI will open off-screen. The remedy is to delete the `preferences.json` file created by the application before running the application again.
 2. **If you minimize the Help Window** and then run the `help` command (or use the `Help` menu, or the keyboard shortcut `F1`) again, the original Help Window will remain minimized, and no new Help Window will appear. The remedy is to manually restore the minimized Help Window.
-3. **The calendar only shows the current day, week or month.** An event on another date is saved but cannot be seen
-   in the Calendar tab, and neither `view calendar` nor the checkboxes widen the range. Use `view event EVENT_ID` to read
-   such an event. Navigation to other periods is planned.
 
 ---
 
@@ -1047,7 +1051,7 @@ Invalid window preferences are reset to defaults on launch. This includes a null
 | **Reject candidates** | `reject candidate CANDIDATE_ID [MORE_CANDIDATE_IDS]...`<br> e.g., `reject candidate 2 4` |
 | **Delete candidate** | `delete candidate CANDIDATE_ID`<br> e.g., `delete candidate 3` |
 | **View candidate** | `view candidate CANDIDATE_ID`<br> e.g., `view candidate 1` |
-| **View calendar** | `view calendar [period/PERIOD] [cancelled/BOOLEAN] [upcoming/BOOLEAN]`<br> e.g., `view calendar period/month upcoming/true` |
+| **View calendar** | `view calendar [period/PERIOD] [date/DD/MM/YYYY] [cancelled/BOOLEAN] [upcoming/BOOLEAN]`<br> e.g., `view calendar period/month date/05/03/2027` |
 | **Note candidate** | `note CANDIDATE_ID [NOTE]`<br> e.g., `note 1 Strong system-design round` |
 | **Add job** | `add job t/TITLE d/DEPARTMENT desc/DESCRIPTION [s/SKILL]...`<br> e.g., `add job t/Software Engineer d/Engineering desc/Build Java services.` |
 | **List jobs** | `list jobs` |

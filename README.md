@@ -25,7 +25,7 @@ account.
 | Keep screening notes | `note 1 Strong system-design round` |
 | Track job openings and their required skills | `add job t/QA Engineer d/Engineering desc/Own release testing s/Java` |
 | Schedule interviews, with a warning when events overlap | `add event n/Interview with Alex from/05/11/2026 14:00 to/05/11/2026 15:00 c/1` |
-| See today's, this week's or this month's events | `view calendar period/month upcoming/true` |
+| See the events of any day, week or month | `view calendar period/month date/05/11/2026` |
 
 Every candidate, job opening and event has a permanent ID, so `accept candidate 3` always means the same person, even
 while the list is filtered.
@@ -35,8 +35,8 @@ who have at least one of those skills.
 
 ![Adding a job opening lists a rejected candidate with matching skills](docs/images/job-shortlist.png)
 
-**See your schedule.** The Calendar tab shows the current day, week or month, and can show only cancelled or only
-upcoming events.
+**See your schedule.** The Calendar tab shows any day, week or month, and can show only cancelled or only upcoming
+events.
 
 ![Calendar tab showing one week of events](docs/images/calendar-week.png)
 
@@ -107,8 +107,6 @@ For developers:
 
 ## Limitations and plans
 
-* The calendar cannot yet move to another week or month. Use `view event EVENT_ID` to read an event outside the current
-  period.
 * Event reminders, resume links, archiving, sorting by priority and recruitment statistics are planned, not implemented.
   See the [user stories](docs/DeveloperGuide.md#user-stories).
 

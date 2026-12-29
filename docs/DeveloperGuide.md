@@ -798,14 +798,13 @@ below shows a successful `delete event`.
 ### Calendar view
 
 The Calendar tab displays saved events using a period selector and independent cancellation and upcoming filters.
-It also supports the `view calendar` command, which applies the same period and event filters. Both the controls
+It also supports the `view calendar` command, which applies the same period, date and event filters. Both the controls
 and command change a temporary view; they never mutate events or call storage. Availability is inferred from gaps
 between scheduled events. HireBase does not calculate or display separate free-time blocks.
 
-Every range is anchored to the current local date. Week runs Sunday through Saturday, and Month covers the first
-through last date of the current calendar month. There is no navigation to another week or month: on 31 October
-2026, an event on 2 November is saved but lies outside Today, Week and Month. Navigation to another date or period
-is tracked in [issue #202](https://github.com/AY2627S1-CS2103T-T12-1/tp/issues/202).
+Every range contains the chosen date, or the current local date if none is chosen. Week runs Sunday through Saturday,
+and Month covers the first through last date of a calendar month. The user chooses a date with the **Previous** and
+**Next** buttons or the command's `date/` parameter, and **Today** clears it.
 
 #### Implementation
 
@@ -822,17 +821,21 @@ to the existing `CalendarPanel`.
 
 1. `MainWindow` creates one `CalendarPanel` with the live, unmodifiable event list exposed by `Logic#getEventList()`.
    The panel observes that list, so published additions, replacements, deletions and `clear` update the view.
-1. Each control change creates immutable `CalendarViewOptions`. Its default is `WEEK` with both filters false.
-   `createCalendar(events, now)` uses one captured local `LocalDateTime` for the range and both filters.
-1. Today covers one date, Week covers Sunday through Saturday, and Month covers its first through last date.
+1. Each control change creates immutable `CalendarViewOptions`. Its default is `WEEK` with no chosen date and both
+   filters false. `createCalendar(events, now)` uses one captured local `LocalDateTime` for the upcoming filter and, if
+   no date is chosen, for the range.
+1. **Previous** and **Next** call `CalendarViewOptions#movedBy(int, LocalDate)`, which moves the date by one day, week or
+   month. Moving to the period that contains today clears the chosen date, so the view follows the clock again.
+1. Day covers one date, Week covers Sunday through Saturday, and Month covers its first through last date.
    An event must have `isCancelled() == cancelledOnly`; when upcoming-only is selected its end must be after `now`.
    Ongoing events qualify; events ending exactly at `now` do not. Both filters apply together.
 1. `Calendar.of(...)` groups the matching events by start date and sorts each day by start time, preserving input
    order for equal starts. Empty days remain present. `CalendarPanel` stacks every event, including overlaps,
    in the scrollable grid and exposes `visibleEventCountProperty()` for the footer's Calendar count.
-1. The command syntax is `view calendar [period/PERIOD] [cancelled/BOOLEAN] [upcoming/BOOLEAN]`. `period/` accepts
-   `today`, `week` or `month`; the boolean prefixes accept `true` or `false`. Prefixes may appear in any order and
-   at most once. Omitted parameters default to `week`, `false` and `false`, respectively.
+1. The command syntax is `view calendar [period/PERIOD] [date/DD/MM/YYYY] [cancelled/BOOLEAN] [upcoming/BOOLEAN]`.
+   `period/` accepts `day`, `week` or `month`, and also `today`, an older name for `day` that cannot be combined with
+   `date/`. `date/` must be a real date; without it, the view follows the current date. The boolean prefixes accept
+   `true` or `false`. Prefixes may appear in any order and at most once. Omitted period and filters default to `week`, `false` and `false`, respectively.
 1. `HireBaseParser` routes `view` to `ViewCommandParser`, which dispatches `calendar` to
    `ViewCalendarCommandParser`. The resulting `ViewCalendarCommand` returns a `CommandResult` with
    `ListView.CALENDAR` and the requested `CalendarViewOptions`. `MainWindow` applies those options to the existing
@@ -861,6 +864,15 @@ the typed command the same selection rules, while preserving `Calendar` and `Day
 groupings. Use the model's observable list for record changes and a clock for time changes: observing the list alone
 would leave upcoming events and the current period stale while the app is idle. Native JavaFX controls provide
 keyboard focus, arrow-key selection and checkbox toggling without a separate shortcut grammar.
+
+**Aspect: How to store the date to show**
+
+* **Alternative 1 (current choice):** Store an optional date. No date means "follow the current date".
+  * Pros: An open calendar still moves to the new day after midnight, but a date that the user chose stays put.
+  * Cons: Two states to handle when moving between periods.
+* **Alternative 2:** Always store a date, starting with today.
+  * Pros: Simpler.
+  * Cons: A calendar left open overnight shows yesterday, or a date that the user chose is lost at midnight.
 
 ### Backing up an invalid data file
 
@@ -1351,17 +1363,17 @@ The following stories are **not implemented yet**. They describe possible future
 
 **MSS**
 
-1.  User submits view calendar command, optionally with a period and filters
-2.  HireBase selects the Calendar tab and applies the period and filters
+1.  User submits view calendar command, optionally with a period, a date and filters
+2.  HireBase selects the Calendar tab and applies the period, date and filters
 3.  HireBase displays a message saying that the calendar is shown
 
     Use case ends.
 
 **Extensions**
 
-* 1a. The period is not `today`, `week` or `month`, a filter is not `true` or `false`, a parameter is repeated, or there is text before the first parameter
+* 1a. The period is not `day`, `week` or `month`, the date does not exist, a filter is not `true` or `false`, a parameter is repeated, or there is text before the first parameter
 
-    * 1a1. HireBase displays an error message showing the correct format. The Calendar tab, its period and its filters do not change.
+    * 1a1. HireBase displays an error message showing the correct format. The Calendar tab, its period, its date and its filters do not change.
 
       Use case ends.
 
@@ -1403,7 +1415,7 @@ The following requirements describe the intended quality attributes and operatin
 
 **Calendar event:** An entry in HireBase's local calendar with a date and time, such as an interview.
 
-**Calendar view:** The Calendar tab, which shows the saved events of the current day, week or month. The user can narrow it with the **Cancelled only** and **Upcoming only** filters.
+**Calendar view:** The Calendar tab, which shows the saved events of one day, week or month. The user can move to other dates, and narrow the events with the **Cancelled only** and **Upcoming only** filters.
 
 **Cancelled event:** An event marked as cancelled with `edit event EVENT_ID cancel/true`. It stays in HireBase, is hidden from the default calendar view, and is shown by the **Cancelled only** filter.
 
@@ -2100,16 +2112,16 @@ For exact end-time, leap-day and midnight boundaries, repeat the corresponding a
 
 | Check | Actions and expected result |
 | --- | --- |
-| Defaults and periods | Open Calendar: Week is selected and both filters are clear. Select Today, Week and Month; verify the heading and every date: one day, Sunday-Saturday, and first-last of the month respectively. Empty days stay visible. |
-| Current-period limit | With an injected local date of 31 October 2026, save an event on 2 November. Verify that Today, Week and Month all exclude it and no other-week/month navigation is available. Its saved record remains present; toggling the filters does not extend the range. |
+| Defaults and periods | Open Calendar: Week is selected and both filters are clear. Select Day, Week and Month; verify the heading and every date: one day, Sunday-Saturday, and first-last of the month respectively. Empty days stay visible. |
+| Moving to other dates | Save an event next month. Select Month: the event is hidden. Press Next: it appears, the heading shows next month, and the footer counts it. Press Previous to return. In each period, Previous and Next move by one day, week or month. Press Today from another year: the current period returns. The filters stay as they were throughout. |
 | Cancellation | With both filters clear, active past/future events appear and cancelled events do not. Select Cancelled only: only cancelled events appear, including past ones. Clear it to restore active events. |
 | Upcoming boundary | Select Upcoming only: past events disappear, an ongoing event remains, and one ending at or before the current time is excluded. Leave the app idle through an event's end; the entry and footer count update automatically. |
 | Combined filters | Select both checkboxes: only cancelled events with an end after now in the chosen period appear. Each checkbox and the period selector retain the other selections. |
 | Dense and empty views | Put more overlapping events on one day than fit on screen. Scroll through all IDs; none is capped or replaced by an overflow summary. An empty selection shows its dates, the no-match message and a count of zero. |
 | Record changes and hidden-add feedback | Add an event with the existing `add event n/NAME from/DD/MM/YYYY HH:MM to/DD/MM/YYYY HH:MM` syntax. Success selects Calendar and retains its options. For a visible event, the original feedback/warnings have no extra hint. For an event outside the range or hidden by either filter, the saved-but-hidden hint follows the unchanged success/overlap feedback, and the count reflects only visible events. Test save failure: records and the current tab remain unchanged and no saved-success hint appears. |
 | Tabs, counts and read-only controls | Start with a candidate search, change calendar controls and switch between all three tabs. The search and calendar options survive; the footer counts the active view. Compare the data file before/after view-only actions: contents and modification time do not change. |
-| Rollover and model updates | Leave Calendar open across midnight, including a Sunday/month/year transition, or advance the injected test clock. Dates and count move to the current period. Published event replacement/deletion and `clear` refresh the panel; clear leaves the active tab selected with zero events. |
-| Keyboard and restart | Use Tab/Shift+Tab, arrows on tab headers/dropdown and Space on checkboxes. Repeat at a small window size and scroll both axes. Restart: saved events remain, but Calendar returns to Week with both filters clear. |
+| Rollover and model updates | Leave Calendar open across midnight, including a Sunday/month/year transition, or advance the injected test clock. Dates and count move to the current period. If you moved to another date first, the calendar stays there instead. Published event replacement/deletion and `clear` refresh the panel; clear leaves the active tab selected with zero events. |
+| Keyboard and restart | Use Tab/Shift+Tab, arrows on tab headers/dropdown and Space on buttons and checkboxes. Repeat at a small window size and scroll both axes. Restart: saved events remain, but Calendar returns to Week with both filters clear. |
 
 ### View calendar command
 
@@ -2124,7 +2136,10 @@ For exact end-time, leap-day and midnight boundaries, repeat the corresponding a
       Expected: `Showing calendar.` The Calendar tab shows Month, the Upcoming only checkbox is ticked, and the Cancelled only checkbox is clear.
 
    1. Test case: `view calendar cancelled/true period/today`<br>
-      Expected: The same as the previous test case, but with Today and Cancelled only. The order of the parameters does not matter.
+      Expected: The same as the previous test case, but with Day, showing today, and Cancelled only. The order of the parameters does not matter.
+
+   1. Test case: `view calendar period/month date/05/03/2027`<br>
+      Expected: `Showing calendar.` The Calendar tab shows Month, from 01/03/2027 to 31/03/2027, with both filters clear.
 
    1. Test case: Compare the data file before and after the commands above.<br>
       Expected: The file is unchanged, because `view calendar` is read-only.
@@ -2137,5 +2152,6 @@ For exact end-time, leap-day and midnight boundaries, repeat the corresponding a
    1. Test case: `view calendar upcoming/yes`<br>
       Expected: The same error as the previous test case. Nothing changes.
 
-   1. Other incorrect commands to try: `view calendar week`, `view calendar period/week period/month`<br>
+   1. Other incorrect commands to try: `view calendar week`, `view calendar period/week period/month`,
+      `view calendar date/31/02/2027`, `view calendar period/today date/05/03/2027`<br>
       Expected: The same error as the previous test case. Nothing changes.

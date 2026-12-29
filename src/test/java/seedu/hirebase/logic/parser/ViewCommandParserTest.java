@@ -5,6 +5,8 @@ import static seedu.hirebase.logic.parser.CommandParserTestUtil.assertParseFailu
 import static seedu.hirebase.logic.parser.CommandParserTestUtil.assertParseSuccess;
 import static seedu.hirebase.testutil.TypicalCandidateIds.ID_FIRST_PERSON;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
 
 import seedu.hirebase.logic.commands.ViewCalendarCommand;
@@ -78,16 +80,25 @@ public class ViewCommandParserTest {
         assertParseSuccess(parser, " calendar period/month upcoming/true",
                 new ViewCalendarCommand(new CalendarViewOptions(Period.MONTH, false, true)));
         assertParseSuccess(parser, " calendar period/ today cancelled/ true",
-                new ViewCalendarCommand(new CalendarViewOptions(Period.TODAY, true, false)));
+                new ViewCalendarCommand(new CalendarViewOptions(Period.DAY, true, false)));
         assertParseSuccess(parser, " calendar period/WeEk cancelled/FALSE upcoming/TRUE",
                 new ViewCalendarCommand(new CalendarViewOptions(Period.WEEK, false, true)));
+        assertParseSuccess(parser, " calendar period/day",
+                new ViewCalendarCommand(new CalendarViewOptions(Period.DAY, false, false)));
+        assertParseSuccess(parser, " calendar date/05/03/2027",
+                new ViewCalendarCommand(CalendarViewOptions.DEFAULT.withDate(LocalDate.of(2027, 3, 5))));
+        assertParseSuccess(parser, " calendar date/ 29/02/2028 upcoming/true period/month",
+                new ViewCalendarCommand(new CalendarViewOptions(Period.MONTH, false, true)
+                        .withDate(LocalDate.of(2028, 2, 29))));
     }
 
     @Test
     public void parse_invalidCalendarArgs_showsViewCalendarUsage() {
         for (String input : new String[] {" calendar period/", " calendar period/year",
             " calendar cancelled/yes", " calendar upcoming/", " calendar period/month period/week",
-            " calendar unknown/value", " calendar unexpected"}) {
+            " calendar unknown/value", " calendar unexpected", " calendar date/", " calendar date/29/02/2027",
+            " calendar date/5/3/2027", " calendar date/2027-03-05", " calendar date/05/03/2027 date/06/03/2027",
+            " calendar period/today date/05/03/2027", " calendar date/31/12/+999999999"}) {
             assertParseFailure(parser, input, MESSAGE_VIEW_CALENDAR_USAGE);
         }
         assertParseFailure(parser, " Calendar", MESSAGE_VIEW_USAGE);

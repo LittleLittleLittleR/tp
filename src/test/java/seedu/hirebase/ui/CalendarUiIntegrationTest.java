@@ -191,7 +191,7 @@ public class CalendarUiIntegrationTest {
             Fixture fixture = new Fixture();
             try {
                 fixture.model.addEvent(event("Existing interview", 9, 11, false));
-                CalendarViewOptions options = new CalendarViewOptions(Period.TODAY, true, false);
+                CalendarViewOptions options = new CalendarViewOptions(Period.DAY, true, false);
                 fixture.window.getCalendarPanel().setOptions(options);
                 fixture.select("Job openings");
                 fixture.submit("add event n/New interview from/26/10/2026 10:00 to/26/10/2026 12:00");
@@ -219,7 +219,7 @@ public class CalendarUiIntegrationTest {
                     "from/26/10/2026 09:00 to/26/10/2026 10:00")) {
                 Fixture fixture = new Fixture();
                 try {
-                    CalendarViewOptions options = new CalendarViewOptions(Period.TODAY, false, true);
+                    CalendarViewOptions options = new CalendarViewOptions(Period.DAY, false, true);
                     fixture.window.getCalendarPanel().setOptions(options);
                     fixture.select("Job openings");
                     fixture.submit("add event n/Completed interview " + times);
@@ -280,11 +280,34 @@ public class CalendarUiIntegrationTest {
     }
 
     @Test
+    public void viewCalendar_chosenDate_showsEventInAnotherYearWithoutSaving() throws Exception {
+        onFxThread(() -> {
+            Fixture fixture = new Fixture();
+            try {
+                fixture.submit("add event n/Final round from/05/03/2027 14:00 to/05/03/2027 15:00");
+                assertTrue(fixture.feedback().contains(HIDDEN_EVENT_ADVISORY));
+                int saves = fixture.storage.saves;
+                fixture.submit("view calendar period/month date/05/03/2027");
+                assertEquals("1 event", fixture.count());
+                fixture.submit("add event n/Offer call from/08/03/2027 14:00 to/08/03/2027 15:00");
+                assertFalse(fixture.feedback().contains(HIDDEN_EVENT_ADVISORY));
+                assertEquals("2 events", fixture.count());
+                fixture.submit("view calendar");
+                assertEquals("0 events", fixture.count());
+                assertEquals(CalendarViewOptions.DEFAULT, fixture.window.getCalendarPanel().getOptions());
+                assertEquals(saves + 1, fixture.storage.saves);
+            } finally {
+                fixture.close();
+            }
+        });
+    }
+
+    @Test
     public void commandResult_calendarRequest_appliesTypedOptionsAndSelectsCalendar() throws Exception {
         onFxThread(() -> {
             ModelManager model = new ModelManager();
             model.addEvent(event("Cancelled", 14, 15, true));
-            CalendarViewOptions requested = new CalendarViewOptions(Period.TODAY, true, true);
+            CalendarViewOptions requested = new CalendarViewOptions(Period.DAY, true, true);
             CountingStorage storage = new CountingStorage();
             LogicManager logic = new LogicManager(model, storage) {
                 @Override
@@ -317,8 +340,8 @@ public class CalendarUiIntegrationTest {
             Fixture fixture = new Fixture();
             try {
                 Event original = fixture.model.addEvent(event("Interview", 14, 15, false));
-                CalendarViewOptions active = new CalendarViewOptions(Period.TODAY, false, true);
-                CalendarViewOptions cancelled = new CalendarViewOptions(Period.TODAY, true, true);
+                CalendarViewOptions active = new CalendarViewOptions(Period.DAY, false, true);
+                CalendarViewOptions cancelled = new CalendarViewOptions(Period.DAY, true, true);
                 CalendarPanel panel = fixture.window.getCalendarPanel();
                 panel.setOptions(active);
                 fixture.select("Calendar");

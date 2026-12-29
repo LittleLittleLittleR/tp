@@ -11,11 +11,12 @@ public class ViewCalendarCommand extends Command {
     public static final String RECORD_TYPE_CALENDAR = "calendar";
 
     public static final String MESSAGE_USAGE = ViewCommand.COMMAND_WORD + " " + RECORD_TYPE_CALENDAR
-            + ": Shows the calendar with the specified period and filters.\n"
-            + "Parameters: [period/PERIOD] [cancelled/BOOLEAN] [upcoming/BOOLEAN]\n"
-            + "PERIOD: today, week or month. BOOLEAN: true or false.\n"
+            + ": Shows the calendar with the specified period, date and filters.\n"
+            + "Parameters: [period/PERIOD] [date/DD/MM/YYYY] [cancelled/BOOLEAN] [upcoming/BOOLEAN]\n"
+            + "PERIOD: day, week or month. BOOLEAN: true or false.\n"
+            + "Without date/, the calendar shows the period that contains today.\n"
             + "Example: " + ViewCommand.COMMAND_WORD + " " + RECORD_TYPE_CALENDAR
-            + " period/month upcoming/true";
+            + " period/month date/05/11/2026";
 
     public static final String MESSAGE_SUCCESS = "Showing calendar.";
 

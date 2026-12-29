@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,8 @@ public class CalendarViewOptionsTest {
     public void constructor_nullPeriod_throwsNullPointerException() {
         assertThrows(NullPointerException.class, () -> new CalendarViewOptions(null, false, false));
         assertThrows(NullPointerException.class, () -> CalendarViewOptions.DEFAULT.withPeriod(null));
+        assertThrows(NullPointerException.class, () -> CalendarViewOptions.DEFAULT.withDate(null));
+        assertThrows(NullPointerException.class, () -> CalendarViewOptions.DEFAULT.movedBy(1, null));
     }
 
     @Test
@@ -59,7 +62,7 @@ public class CalendarViewOptionsTest {
 
     @Test
     public void createCalendar_today_includesOnlyTodayAndRetainsEmptyDay() {
-        CalendarViewOptions options = CalendarViewOptions.DEFAULT.withPeriod(Period.TODAY);
+        CalendarViewOptions options = CalendarViewOptions.DEFAULT.withPeriod(Period.DAY);
         Event yesterday = event(1, "Yesterday", MONDAY.minusDays(1), 8, 9, false);
         Event today = event(2, "Today", MONDAY, 8, 9, false);
         Event tomorrow = event(3, "Tomorrow", MONDAY.plusDays(1), 8, 9, false);
@@ -139,7 +142,7 @@ public class CalendarViewOptionsTest {
         Event pastCancelled = event(1, "Past cancelled", MONDAY, 8, 9, true);
         Event futureCancelled = event(2, "Future cancelled", MONDAY, 13, 15, true);
         Event active = event(3, "Active", MONDAY, 13, 15, false);
-        CalendarViewOptions options = CalendarViewOptions.DEFAULT.withPeriod(Period.TODAY).withCancelledOnly(true);
+        CalendarViewOptions options = CalendarViewOptions.DEFAULT.withPeriod(Period.DAY).withCancelledOnly(true);
 
         Calendar calendar = options.createCalendar(List.of(futureCancelled, active, pastCancelled), MONDAY_TEN);
 
@@ -153,7 +156,7 @@ public class CalendarViewOptionsTest {
         Event future = event(3, "Future", MONDAY, 13, 15, false);
         Event endsNow = event(4, "Ends now", MONDAY, 9, 10, false);
         Event cancelled = event(5, "Cancelled", MONDAY, 13, 15, true);
-        CalendarViewOptions options = CalendarViewOptions.DEFAULT.withPeriod(Period.TODAY).withUpcomingOnly(true);
+        CalendarViewOptions options = CalendarViewOptions.DEFAULT.withPeriod(Period.DAY).withUpcomingOnly(true);
 
         Calendar calendar = options.createCalendar(List.of(ended, ongoing, future, endsNow, cancelled), MONDAY_TEN);
 
@@ -167,7 +170,7 @@ public class CalendarViewOptionsTest {
         Event future = event(3, "Future cancelled", MONDAY, 13, 15, true);
         Event endsNow = event(4, "Ends now cancelled", MONDAY, 9, 10, true);
         Event active = event(5, "Active", MONDAY, 13, 15, false);
-        CalendarViewOptions options = new CalendarViewOptions(Period.TODAY, true, true);
+        CalendarViewOptions options = new CalendarViewOptions(Period.DAY, true, true);
 
         Calendar calendar = options.createCalendar(List.of(ended, ongoing, future, endsNow, active), MONDAY_TEN);
 
@@ -179,7 +182,7 @@ public class CalendarViewOptionsTest {
         Event first = event(1, "First", MONDAY, 8, 11, false);
         Event second = event(2, "Second", MONDAY, 8, 12, false);
         Event third = event(3, "Third", MONDAY, 9, 10, false);
-        CalendarViewOptions options = CalendarViewOptions.DEFAULT.withPeriod(Period.TODAY);
+        CalendarViewOptions options = CalendarViewOptions.DEFAULT.withPeriod(Period.DAY);
 
         Calendar calendar = options.createCalendar(List.of(third, second, first), MONDAY_TEN);
 
@@ -204,6 +207,72 @@ public class CalendarViewOptionsTest {
     }
 
     @Test
+    public void withDate_otherOptionsChanged_keepsDate() {
+        CalendarViewOptions chosen = CalendarViewOptions.DEFAULT.withDate(MONDAY);
+        CalendarViewOptions changed = chosen.withPeriod(Period.MONTH).withCancelledOnly(true).withUpcomingOnly(true);
+
+        assertEquals(Optional.empty(), CalendarViewOptions.DEFAULT.getDate());
+        assertEquals(Optional.of(MONDAY), changed.getDate());
+        assertEquals(new CalendarViewOptions(Period.MONTH, true, true), changed.withoutDate());
+    }
+
+    @Test
+    public void createCalendar_chosenDate_showsItsPeriodWhateverTheCurrentDate() {
+        LocalDate leapDay = LocalDate.of(2028, 2, 29);
+        Event event = event(1, "Leap day", leapDay, 8, 9, false);
+        CalendarViewOptions chosen = CalendarViewOptions.DEFAULT.withDate(leapDay);
+
+        for (LocalDateTime now : List.of(MONDAY_TEN, MONDAY_TEN.plusYears(5))) {
+            assertRange(leapDay, leapDay, chosen.withPeriod(Period.DAY).createCalendar(List.of(event), now));
+            assertRange(LocalDate.of(2028, 2, 27), LocalDate.of(2028, 3, 4),
+                    chosen.createCalendar(List.of(event), now));
+            Calendar month = chosen.withPeriod(Period.MONTH).createCalendar(List.of(event), now);
+            assertRange(LocalDate.of(2028, 2, 1), leapDay, month);
+            assertEquals(1, month.getEventCount());
+        }
+    }
+
+    @Test
+    public void createCalendar_chosenDateWithUpcomingOnly_comparesWithCurrentTime() {
+        Event event = event(1, "Next week", MONDAY.plusWeeks(1), 8, 9, false);
+        CalendarViewOptions options = CalendarViewOptions.DEFAULT.withDate(MONDAY.plusWeeks(1)).withUpcomingOnly(true);
+
+        assertEquals(1, options.createCalendar(List.of(event), MONDAY_TEN).getEventCount());
+        assertEquals(0, options.createCalendar(List.of(event), MONDAY_TEN.plusWeeks(1)).getEventCount());
+    }
+
+    @Test
+    public void movedBy_eachPeriod_movesToAdjacentPeriod() {
+        CalendarViewOptions week = CalendarViewOptions.DEFAULT;
+        assertEquals(Optional.of(MONDAY.plusDays(1)), week.withPeriod(Period.DAY).movedBy(1, MONDAY).getDate());
+        assertEquals(Optional.of(MONDAY.minusDays(1)), week.withPeriod(Period.DAY).movedBy(-1, MONDAY).getDate());
+        assertEquals(Optional.of(MONDAY.plusWeeks(1)), week.movedBy(1, MONDAY).getDate());
+        assertEquals(Optional.of(LocalDate.of(2026, 9, 26)),
+                week.withPeriod(Period.MONTH).movedBy(-1, MONDAY).getDate());
+    }
+
+    @Test
+    public void movedBy_monthEnd_visitsEveryMonth() {
+        LocalDate today = LocalDate.of(2027, 1, 31);
+        CalendarViewOptions february = CalendarViewOptions.DEFAULT.withPeriod(Period.MONTH).movedBy(1, today);
+
+        assertRange(LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 28),
+                february.createCalendar(List.of(), today.atTime(10, 0)));
+        assertRange(LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 31),
+                february.movedBy(1, today).createCalendar(List.of(), today.atTime(10, 0)));
+    }
+
+    @Test
+    public void movedBy_backToCurrentPeriod_followsCurrentDateAgain() {
+        // 28 February stays 28 when moving back to January, which is still the current month.
+        LocalDate today = LocalDate.of(2027, 1, 31);
+        for (Period period : Period.values()) {
+            CalendarViewOptions options = CalendarViewOptions.DEFAULT.withPeriod(period);
+            assertEquals(options, options.movedBy(1, today).movedBy(-1, today));
+        }
+    }
+
+    @Test
     public void equalsAndHashCode() {
         CalendarViewOptions options = new CalendarViewOptions(Period.MONTH, true, true);
         CalendarViewOptions copy = new CalendarViewOptions(Period.MONTH, true, true);
@@ -211,11 +280,19 @@ public class CalendarViewOptionsTest {
         assertEquals(options, options);
         assertEquals(options, copy);
         assertEquals(options.hashCode(), copy.hashCode());
-        assertNotEquals(options, options.withPeriod(Period.TODAY));
+        assertNotEquals(options, options.withPeriod(Period.DAY));
         assertNotEquals(options, options.withCancelledOnly(false));
         assertNotEquals(options, options.withUpcomingOnly(false));
+        assertNotEquals(options, options.withDate(MONDAY));
+        assertEquals(options.withDate(MONDAY), copy.withDate(MONDAY));
+        assertEquals(options.withDate(MONDAY).hashCode(), copy.withDate(MONDAY).hashCode());
         assertNotEquals(options, null);
         assertNotEquals(options, Period.MONTH);
+    }
+
+    private static void assertRange(LocalDate first, LocalDate last, Calendar calendar) {
+        assertEquals(first, calendar.getDays().getFirst().getDate());
+        assertEquals(last, calendar.getDays().getLast().getDate());
     }
 
     private static Event event(int id, String name, LocalDate date, int startHour, int endHour, boolean isCancelled) {
