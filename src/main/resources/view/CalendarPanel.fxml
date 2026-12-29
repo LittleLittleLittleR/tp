@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
@@ -12,6 +13,9 @@
       xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
   <FlowPane hgap="12" vgap="8" prefWrapLength="500">
     <ComboBox fx:id="periodSelector" accessibleText="Calendar period" prefWidth="120" />
+    <Button fx:id="previousPeriod" text="Previous" accessibleText="Show previous period" onAction="#showPreviousPeriod" />
+    <Button fx:id="currentPeriod" text="Today" accessibleText="Show the period containing today" onAction="#showCurrentPeriod" />
+    <Button fx:id="nextPeriod" text="Next" accessibleText="Show next period" onAction="#showNextPeriod" />
     <CheckBox fx:id="cancelledOnly" text="Cancelled only" />
     <CheckBox fx:id="upcomingOnly" text="Upcoming only" />
   </FlowPane>

@@ -25,6 +25,7 @@ Class Day {
 Class CalendarViewOptions {
     -cancelledOnly : boolean
     -upcomingOnly : boolean
+    -date : LocalDate
 }
 Class "<<enumeration>>\nPeriod" as Period
 }

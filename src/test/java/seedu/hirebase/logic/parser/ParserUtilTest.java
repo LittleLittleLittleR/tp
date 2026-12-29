@@ -6,6 +6,7 @@ import static seedu.hirebase.logic.parser.ParserUtil.MESSAGE_INVALID_INDEX;
 import static seedu.hirebase.testutil.Assert.assertThrows;
 import static seedu.hirebase.testutil.TypicalIndexes.INDEX_FIRST_PERSON;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
@@ -284,5 +285,14 @@ public class ParserUtilTest {
                 ParserUtil.parseSkillsForEdit(List.of("Java", "SQL")));
         assertThrows(ParseException.class, Skill.MESSAGE_CONSTRAINTS, () ->
                 ParserUtil.parseSkillsForEdit(List.of("Java!")));
+    }
+
+    @Test
+    public void parseDate_validAndInvalidValues() throws Exception {
+        assertEquals(LocalDate.of(2028, 2, 29), ParserUtil.parseDate(" 29/02/2028 "));
+        for (String invalid : List.of("", "29/02/2027", "31/04/2026", "5/3/2027", "05-03-2027", "05/03/2027 10:00",
+                "31/12/+999999999", "01/01/-0001", "01/01/10000")) {
+            assertThrows(ParseException.class, ParserUtil.MESSAGE_INVALID_DATE, () -> ParserUtil.parseDate(invalid));
+        }
     }
 }

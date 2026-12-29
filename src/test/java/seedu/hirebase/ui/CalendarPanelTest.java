@@ -22,6 +22,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -87,11 +88,11 @@ public class CalendarPanelTest {
         runOnFxThread(() -> {
             Clock december = Clock.fixed(Instant.parse("2026-12-15T10:30:00Z"), ZoneOffset.UTC);
             CalendarPanel panel = new CalendarPanel(FXCollections.observableArrayList(), december);
-            panel.setOptions(new CalendarViewOptions(Period.TODAY, false, false));
+            panel.setOptions(new CalendarViewOptions(Period.DAY, false, false));
             assertEquals(1, days(panel).size());
             assertEquals(LocalDate.of(2026, 12, 15), days(panel).getFirst().getDate());
             assertEquals(1, grid(panel).getColumnConstraints().size());
-            assertEquals("Today: 15/12/2026", text(panel, "#rangeHeading"));
+            assertEquals("Day: 15/12/2026", text(panel, "#rangeHeading"));
 
             panel.setOptions(new CalendarViewOptions(Period.MONTH, false, false));
             assertEquals(31, days(panel).size());
@@ -116,7 +117,7 @@ public class CalendarPanelTest {
             CalendarPanel panel = new CalendarPanel(events, FIXED_CLOCK);
             ComboBox<?> period = (ComboBox<?>) panel.getRoot().lookup("#periodSelector");
             period.getSelectionModel().select(0);
-            assertEquals(Period.TODAY, panel.getOptions().getPeriod());
+            assertEquals(Period.DAY, panel.getOptions().getPeriod());
             CheckBox cancelled = (CheckBox) panel.getRoot().lookup("#cancelledOnly");
             CheckBox upcoming = (CheckBox) panel.getRoot().lookup("#upcomingOnly");
             assertEquals(3, panel.getVisibleEventCount());
@@ -127,7 +128,7 @@ public class CalendarPanelTest {
             assertTrue(cards(panel).stream().allMatch(card -> card.getAccessibleText().contains("Cancelled")));
             upcoming.setSelected(true);
             assertEquals(2, panel.getVisibleEventCount());
-            assertEquals(new CalendarViewOptions(Period.TODAY, true, true), panel.getOptions());
+            assertEquals(new CalendarViewOptions(Period.DAY, true, true), panel.getOptions());
             cancelled.setSelected(false);
             assertEquals(2, panel.getVisibleEventCount());
             assertTrue(visibleEvents(panel).stream().noneMatch(Event::isCancelled));
@@ -221,7 +222,7 @@ public class CalendarPanelTest {
             ObservableList<Event> events = FXCollections.observableArrayList(
                     event(1, "Ongoing", 10, 11, false), event(2, "Later", 12, 13, false));
             CalendarPanel panel = new CalendarPanel(events, clock);
-            panel.setOptions(new CalendarViewOptions(Period.TODAY, false, true));
+            panel.setOptions(new CalendarViewOptions(Period.DAY, false, true));
             assertEquals(2, panel.getVisibleEventCount());
             clock.setInstant(Instant.parse("2026-10-29T11:00:00Z"));
             panel.refresh();
@@ -244,7 +245,7 @@ public class CalendarPanelTest {
                 CalendarPanel panel = new CalendarPanel(FXCollections.observableArrayList(
                         event(1, "Interview", 10, 11, false)), clock);
                 panelReference.set(panel);
-                panel.setOptions(new CalendarViewOptions(Period.TODAY, false, true));
+                panel.setOptions(new CalendarViewOptions(Period.DAY, false, true));
                 assertEquals(0, panel.getVisibleEventCount());
                 panel.visibleEventCountProperty().addListener((unused, oldValue, value) -> {
                     if (value.intValue() == 1) {
@@ -277,6 +278,53 @@ public class CalendarPanelTest {
             assertEquals(LocalDate.of(2026, 11, 1), days(panel).getFirst().getDate());
             assertEquals(LocalDate.of(2026, 11, 30), days(panel).getLast().getDate());
             assertEquals(options, panel.getOptions());
+            panel.stop();
+        });
+    }
+
+    @Test
+    public void navigationButtons_moveByPeriodAndKeepFilters() throws Exception {
+        runOnFxThread(() -> {
+            Event interview = new Event(new EventName("Next month"), EventDescription.EMPTY,
+                    LocalDate.of(2026, 11, 30).atTime(9, 0), LocalDate.of(2026, 11, 30).atTime(10, 0),
+                    false, List.of(), new EventId(1));
+            CalendarPanel panel = new CalendarPanel(FXCollections.observableArrayList(interview), FIXED_CLOCK);
+            CalendarViewOptions start = new CalendarViewOptions(Period.MONTH, false, true);
+            panel.setOptions(start);
+            assertFalse(panel.isEventVisible(interview));
+
+            press(panel, "#nextPeriod");
+            assertEquals("Month: 01/11/2026 – 30/11/2026", text(panel, "#rangeHeading"));
+            assertTrue(panel.isEventVisible(interview));
+            assertEquals(1, panel.getVisibleEventCount());
+            assertTrue(panel.getOptions().isUpcomingOnly());
+
+            CheckBox cancelled = (CheckBox) panel.getRoot().lookup("#cancelledOnly");
+            cancelled.setSelected(true);
+            assertEquals("Month: 01/11/2026 – 30/11/2026", text(panel, "#rangeHeading"));
+            assertEquals(0, panel.getVisibleEventCount());
+            cancelled.setSelected(false);
+
+            press(panel, "#nextPeriod");
+            press(panel, "#nextPeriod");
+            assertEquals("Month: 01/01/2027 – 31/01/2027", text(panel, "#rangeHeading"));
+            press(panel, "#currentPeriod");
+            assertEquals(start, panel.getOptions());
+            press(panel, "#previousPeriod");
+            assertEquals("Month: 01/09/2026 – 30/09/2026", text(panel, "#rangeHeading"));
+            panel.stop();
+        });
+    }
+
+    @Test
+    public void refresh_midnightWithChosenDate_keepsPeriod() throws Exception {
+        runOnFxThread(() -> {
+            MutableClock clock = new MutableClock(Instant.parse("2026-10-31T23:59:59Z"));
+            CalendarPanel panel = new CalendarPanel(FXCollections.observableArrayList(), clock);
+            panel.setOptions(CalendarViewOptions.DEFAULT.withDate(LocalDate.of(2027, 3, 5)));
+            clock.setInstant(Instant.parse("2026-11-01T00:00:00Z"));
+            panel.refresh();
+            assertEquals("Week: 28/02/2027 – 06/03/2027", text(panel, "#rangeHeading"));
             panel.stop();
         });
     }
@@ -323,6 +371,11 @@ public class CalendarPanelTest {
 
     private static List<Event> visibleEvents(CalendarPanel panel) {
         return cards(panel).stream().map(card -> (Event) card.getUserData()).toList();
+    }
+
+    private static void press(CalendarPanel panel, String buttonId) {
+        Button button = (Button) panel.getRoot().lookup(buttonId);
+        button.fire();
     }
 
     private static String text(CalendarPanel panel, String id) {

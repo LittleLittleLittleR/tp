@@ -2,10 +2,13 @@ package seedu.hirebase.logic.parser;
 
 import static java.util.Objects.requireNonNull;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoField;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -36,11 +39,16 @@ public class ParserUtil {
             "An empty s/ clears all skills and cannot be combined with other s/ values.";
     public static final String MESSAGE_INVALID_DATE_TIME =
             "Date and time must be a real date in the format DD/MM/YYYY HH:MM (24-hour), e.g. 05/11/2026 14:00.";
+    public static final String MESSAGE_INVALID_DATE = "Date must be a real date in the format DD/MM/YYYY, "
+            + "e.g. 05/11/2026.";
 
     // Strict resolving rejects dates such as 31/04 instead of silently moving them to 30/04.
     // "uuuu" is the proleptic year; "yyyy" would need an era to resolve strictly.
     private static final DateTimeFormatter DATE_TIME_INPUT_FORMAT = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm")
             .withResolverStyle(ResolverStyle.STRICT);
+    // The year is limited to four digits, because "uuuu" also accepts signed and much longer years.
+    private static final DateTimeFormatter DATE_INPUT_FORMAT = new DateTimeFormatterBuilder().appendPattern("dd/MM/")
+            .appendValue(ChronoField.YEAR, 4).toFormatter().withResolverStyle(ResolverStyle.STRICT);
 
     /**
      * Parses a replacement skill set. Every supplied skill must be non-blank.
@@ -230,6 +238,20 @@ public class ParserUtil {
             return LocalDateTime.parse(dateTime.trim(), DATE_TIME_INPUT_FORMAT);
         } catch (DateTimeParseException e) {
             throw new ParseException(MESSAGE_INVALID_DATE_TIME, e);
+        }
+    }
+
+    /**
+     * Parses {@code date} in the format {@code DD/MM/YYYY}. Leading and trailing whitespace is trimmed.
+     *
+     * @throws ParseException if the input is not a real date in that format.
+     */
+    public static LocalDate parseDate(String date) throws ParseException {
+        requireNonNull(date);
+        try {
+            return LocalDate.parse(date.trim(), DATE_INPUT_FORMAT);
+        } catch (DateTimeParseException e) {
+            throw new ParseException(MESSAGE_INVALID_DATE, e);
         }
     }
 
