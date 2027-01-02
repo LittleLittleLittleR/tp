@@ -8,24 +8,22 @@ import java.util.logging.Logger;
 import javafx.collections.ObservableList;
 import seedu.hirebase.commons.core.GuiSettings;
 import seedu.hirebase.commons.core.LogsCenter;
-import seedu.hirebase.logic.commands.AddCommand;
 import seedu.hirebase.logic.commands.AddEventCommand;
 import seedu.hirebase.logic.commands.AddJobCommand;
 import seedu.hirebase.logic.commands.ClearCommand;
 import seedu.hirebase.logic.commands.Command;
 import seedu.hirebase.logic.commands.CommandResult;
-import seedu.hirebase.logic.commands.DeleteCommand;
 import seedu.hirebase.logic.commands.DeleteEventCommand;
 import seedu.hirebase.logic.commands.DeleteJobCommand;
-import seedu.hirebase.logic.commands.EditCommand;
 import seedu.hirebase.logic.commands.EditEventCommand;
 import seedu.hirebase.logic.commands.EditJobCommand;
+import seedu.hirebase.logic.commands.ExitCommand;
 import seedu.hirebase.logic.commands.FindCommand;
+import seedu.hirebase.logic.commands.HelpCommand;
 import seedu.hirebase.logic.commands.ListCommand;
 import seedu.hirebase.logic.commands.ListJobsCommand;
-import seedu.hirebase.logic.commands.NoteCommand;
-import seedu.hirebase.logic.commands.StageCommand;
 import seedu.hirebase.logic.commands.ViewCalendarCommand;
+import seedu.hirebase.logic.commands.ViewCommand;
 import seedu.hirebase.logic.commands.ViewEventCommand;
 import seedu.hirebase.logic.commands.exceptions.CommandException;
 import seedu.hirebase.logic.parser.HireBaseParser;
@@ -69,7 +67,6 @@ public class LogicManager implements Logic {
     public CommandResult execute(String commandText) throws CommandException, ParseException {
         logger.info("----------------[USER COMMAND]");
 
-        CommandResult commandResult;
         Command command = hireBaseParser.parseCommand(commandText);
         if (command instanceof AddJobCommand addJobCommand) {
             return executeAddJob(addJobCommand);
@@ -89,32 +86,31 @@ public class LogicManager implements Logic {
         if (command instanceof EditJobCommand editJobCommand) {
             return executeEditJob(editJobCommand);
         }
-        if (command instanceof AddCommand || command instanceof DeleteCommand || command instanceof EditCommand
-                || command instanceof NoteCommand || command instanceof StageCommand
-                || command instanceof ClearCommand) {
+        if (!isReadOnly(command)) {
             return executeCandidateChange(command);
         }
-        commandResult = command.execute(model);
+
+        // Nothing changed, so nothing is saved: a data file that could not be read, or that another window
+        // changed, stays as it is, and a failed save cannot hide the result or stop the user from exiting.
+        CommandResult commandResult = command.execute(model);
         if (command instanceof ListJobsCommand) {
             return commandResult.withListView(CommandResult.ListView.JOBS);
         }
-        if (command instanceof ViewEventCommand || command instanceof ViewCalendarCommand) {
-            // Viewing changes no data, so it skips saving and a failed save cannot hide the details.
-            return commandResult;
-        }
-
-        try {
-            storage.saveHireBase(model.getHireBase());
-        } catch (AccessDeniedException e) {
-            throw new CommandException(String.format(FILE_OPS_PERMISSION_ERROR_FORMAT, e.getMessage()), e);
-        } catch (IOException ioe) {
-            throw new CommandException(String.format(FILE_OPS_ERROR_FORMAT, ioe.getMessage()), ioe);
-        }
-
         if (command instanceof FindCommand || command instanceof ListCommand) {
             return commandResult.withListView(CommandResult.ListView.CANDIDATES);
         }
         return commandResult;
+    }
+
+    /**
+     * Returns true if {@code command} never changes candidates, job openings or events.
+     * Commands not listed here are saved, so forgetting to list a new command cannot lose the user's changes.
+     */
+    private static boolean isReadOnly(Command command) {
+        return command instanceof FindCommand || command instanceof ListCommand
+                || command instanceof ListJobsCommand || command instanceof ViewCommand
+                || command instanceof ViewEventCommand || command instanceof ViewCalendarCommand
+                || command instanceof HelpCommand || command instanceof ExitCommand;
     }
 
     /**

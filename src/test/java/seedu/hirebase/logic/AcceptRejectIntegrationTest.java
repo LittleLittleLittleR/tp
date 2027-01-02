@@ -120,7 +120,9 @@ public class AcceptRejectIntegrationTest {
         hireBase.addPerson(ALICE);
         hireBase.addPerson(BOB);
         Model model = new ModelManager(hireBase, new UserPrefs());
-        Logic logic = new LogicManager(model, createStorage());
+        Storage storage = createStorage();
+        storage.saveHireBase(model.getHireBase());
+        Logic logic = new LogicManager(model, storage);
         logic.execute("find " + BOB.getEmail().value);
         String saved = Files.readString(testFolder.resolve("hirebase.json"));
 

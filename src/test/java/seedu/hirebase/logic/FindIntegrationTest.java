@@ -34,9 +34,10 @@ public class FindIntegrationTest {
     private JsonHireBaseStorage hireBaseStorage;
 
     @BeforeEach
-    public void setUp() {
+    public void setUp() throws Exception {
         model = new ModelManager(getTypicalHireBase(), new UserPrefs());
         hireBaseStorage = new JsonHireBaseStorage(temporaryFolder.resolve("hirebase.json"));
+        hireBaseStorage.saveHireBase(model.getHireBase());
         JsonUserPrefsStorage userPrefsStorage =
                 new JsonUserPrefsStorage(temporaryFolder.resolve("preferences.json"));
         logic = new LogicManager(model, new StorageManager(hireBaseStorage, userPrefsStorage));
