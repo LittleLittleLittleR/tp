@@ -33,10 +33,11 @@ public class ListCandidatesSkillFilterIntegrationTest {
     @BeforeEach
     public void setUp() throws Exception {
         model = new ModelManager(SampleDataUtil.getSampleHireBase(), new UserPrefs());
+        JsonHireBaseStorage hireBaseStorage = new JsonHireBaseStorage(temporaryFolder.resolve("hirebase.json"));
+        hireBaseStorage.saveHireBase(model.getHireBase());
         logic = new LogicManager(model, new StorageManager(
-                new JsonHireBaseStorage(temporaryFolder.resolve("hirebase.json")),
+                hireBaseStorage,
                 new JsonUserPrefsStorage(temporaryFolder.resolve("preferences.json"))));
-        logic.execute("list candidates");
     }
 
     @Test

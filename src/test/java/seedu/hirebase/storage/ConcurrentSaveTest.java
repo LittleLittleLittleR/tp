@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import seedu.hirebase.logic.LogicManager;
-import seedu.hirebase.logic.commands.exceptions.CommandException;
 import seedu.hirebase.model.HireBase;
 import seedu.hirebase.model.ModelManager;
 import seedu.hirebase.model.UserPrefs;
@@ -131,7 +130,8 @@ public class ConcurrentSaveTest {
                 + " a/Singapore s/Java r/Engineer");
         byte[] firstSave = Files.readAllBytes(dataFile());
 
-        assertThrows(CommandException.class, () -> second.execute("list candidates"));
+        // Listing in the stale window still works, and it must not write that window's older data.
+        second.execute("list candidates");
         assertArrayEquals(firstSave, Files.readAllBytes(dataFile()));
         assertEquals(firstModel.getHireBase(), new JsonHireBaseStorage(dataFile()).readHireBase().orElseThrow());
 

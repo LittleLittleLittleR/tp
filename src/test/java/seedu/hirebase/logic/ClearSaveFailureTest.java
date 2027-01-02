@@ -52,19 +52,23 @@ public class ClearSaveFailureTest {
     }
 
     @Test
-    public void execute_listAfterFailedClear_doesNotPersistDeletion() throws Exception {
+    public void execute_laterSaveAfterFailedClear_doesNotPersistDeletion() throws Exception {
         Fixture fixture = createFixture();
         HireBase before = new HireBase(fixture.model().getHireBase());
         fixture.storage().failure = new IOException("disk full");
         assertThrows(CommandException.class, () -> fixture.logic().execute("clear"));
 
         fixture.storage().failure = null;
-        fixture.logic().execute("list candidates");
+        fixture.logic().execute("note 1 Saved later");
 
-        assertEquals(before, fixture.model().getHireBase());
-        assertEquals(before, fixture.storage().readHireBase().orElseThrow());
+        ReadOnlyHireBase saved = fixture.storage().readHireBase().orElseThrow();
+        assertEquals(fixture.model().getHireBase(), saved);
+        assertEquals("Saved later", saved.getPersonList().get(0).getNote().value);
+        assertEquals(before.getPersonList().size(), saved.getPersonList().size());
+        assertEquals(before.getJobOpeningList(), saved.getJobOpeningList());
+        assertEquals(before.getEventList(), saved.getEventList());
         assertCountersEqual(before, fixture.model().getHireBase());
-        assertCountersEqual(before, fixture.storage().readHireBase().orElseThrow());
+        assertCountersEqual(before, saved);
     }
 
     @Test

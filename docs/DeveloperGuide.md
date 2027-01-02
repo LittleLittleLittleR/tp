@@ -144,11 +144,14 @@ How the parsing works:
 
 #### How `LogicManager` saves data
 
-After a command that changes data, `LogicManager` writes the data file through `Storage`. It uses one of three patterns,
+After a command that changes data, `LogicManager` writes the data file through `Storage`. It uses one of two patterns,
 chosen by the type of command:
 
-1. **Read-only commands** (`list jobs`, `view event` and `view calendar`) return their result without saving. A failed
-   save can therefore never replace what the user asked to see with a save error.
+1. **Read-only commands** (`find`, `list candidates`, `list jobs`, `view candidate`, `view event`, `view calendar`,
+   `help` and `exit`) return their result without saving. They therefore never overwrite a data file that could not be
+   read at startup or that another window changed, and a failed save can never hide their result or stop `exit`.
+   `LogicManager#isReadOnly(Command)` lists them. Any command that is not listed is saved, so a new command that is
+   forgotten there does an unneeded save instead of losing the user's changes.
 1. **Save-before-publish commands** (`add job`, `edit job`, `delete job`, `add event`, `edit event`, `delete event`, `clear`, and the candidate
    commands `add candidate`, `delete candidate`, `edit candidate`, `note` and `stage candidate`, which `accept candidate`
    and `reject candidate` extend) are first run on a `pending` copy of the model. `LogicManager` saves the copy, and only
@@ -159,8 +162,6 @@ chosen by the type of command:
    has required skills, filters the candidate list to rejected candidates with a matching skill; and the other commands
    run again on the real model, which gives the same result because it holds the same data as the copy. The
    [`delete event` sequence diagram](#delete-event-feature) shows the replay pattern.
-1. **All other commands** (`find`, `list candidates`, `view candidate`, `help` and `exit`) run on the real model, and
-   the data file is saved afterwards, although these commands change no records.
 
 ### Model component
 **API** : [`Model.java`](https://github.com/AY2627S1-CS2103T-T12-1/tp/tree/master/src/main/java/seedu/hirebase/model/Model.java)
@@ -605,9 +606,9 @@ existing ones.
    candidate does not change events, so an ID may have no candidate; it is shown as `#ID (deleted)`;
 1. returns a `CommandResult` with `ListView.KEEP`, so the selected tab and the candidate list do not change.
 
-**Not saving.** After most commands, `LogicManager` saves the data file. `view event` changes no data, so
-`LogicManager#execute(String)` returns its result before saving, as it does for `list jobs`. A failed save therefore
-cannot replace the event details with a save error.
+**Not saving.** `view event` changes no data, so `LogicManager#execute(String)` returns its result without saving, as it
+does for every read-only command (see [How `LogicManager` saves data](#how-logicmanager-saves-data)). A failed save
+therefore cannot replace the event details with a save error.
 
 #### Design considerations
 
@@ -629,9 +630,9 @@ cannot replace the event details with a save error.
 
 * **Alternative 1 (current choice):** Do not save.
   * Pros: Viewing works even when the data file cannot be written, and does no needless disk writes.
-  * Cons: `LogicManager` needs one more special case.
-* **Alternative 2:** Save after viewing, like most commands.
-  * Pros: No special case.
+  * Cons: `LogicManager` must know which commands are read-only.
+* **Alternative 2:** Save after viewing, like commands that change data.
+  * Pros: No list of read-only commands is needed.
   * Cons: If saving fails, the user sees a save error instead of the details, although nothing changed.
 
 ### Edit event feature
@@ -877,7 +878,7 @@ keyboard focus, arrow-key selection and checkbox toggling without a separate sho
 ### Backing up an invalid data file
 
 If the data file exists but cannot be loaded (for example, because the user edited it into an invalid state), HireBase
-starts with an empty `HireBase`. The next command that saves data would then replace the file, and the user's data would
+starts with an empty `HireBase`. The next command that changes data would then replace the file, and the user's data would
 be lost. To prevent this, HireBase copies the invalid file before it starts empty.
 
 #### Implementation
@@ -2093,6 +2094,9 @@ add candidate n/High Priority p/91234567 e/priority.high@example.com a/Singapore
       not be read, and names the copy. A new file
       `data/hirebase-invalid-<yyyyMMdd-HHmmss>.json` with the same invalid content appears next to `hirebase.json`, and the
       original `hirebase.json` is still there. `hirebase.log.0` has a warning that says the invalid data file was copied.
+
+   1. Test case: Run `list candidates`, then `exit`, and launch HireBase again.<br>
+      Expected: `hirebase.json` still has the original invalid content, and the same warning appears.
 
    1. Test case: Run `add job t/Software Engineer d/Engineering desc/Build backend services.`<br>
       Expected: `hirebase.json` now holds only the new job opening. The backup file is unchanged.

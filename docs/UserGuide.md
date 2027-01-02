@@ -940,13 +940,15 @@ Format: `exit`
 
 ### Saving the data
 
-HireBase automatically saves data after every successful command, so you do not need to save manually. This includes
-commands that do not change any records, such as `find`, `list candidates`, `view candidate`, `help` and `exit`. The only
-exceptions are `list jobs`, `view event` and `view calendar`, which never write to the data file.
+HireBase automatically saves data after every successful command that changes records, so you do not need to save
+manually. Commands that only show information (`find`, `list candidates`, `list jobs`, `view candidate`, `view event`,
+`view calendar` and `help`) and `exit` never write to the data file. On a first launch, the sample data is therefore
+saved only once you change a record.
 Candidate records, job openings and events are saved together in the same data file and loaded on the next launch.
 If another HireBase window or an external editor changes that file, this window cannot overwrite those newer
 changes. Close this application window using its close button, then reopen HireBase to load the latest data
-before retrying. Use one window for changes; the `exit` command may also report the save error in a stale window.
+before retrying. Use one window for changes. Commands that only show information, and `exit`, still work in
+a window whose data is out of date.
 Changing calendar controls does not save the data file; the selected calendar period, date and filters are temporary.
 Older data files without a `jobs` field still load normally, with an empty job-opening list.
 Events are saved in the same file. Older data files without an `events` field load normally, with no events.
@@ -982,7 +984,7 @@ Job IDs must be unique positive integers from 1 to 2147483647. The top-level `ne
 next unused ID, including after deletion or `clear`; do not lower it or change assigned IDs manually.
 Older openings with no ID (or a null ID) receive IDs in file order, starting above all stored IDs and at least as high as the saved
 counter. If no IDs or counter exist, numbering starts at 1. These assigned IDs are saved on the next successful
-command that writes data; `list jobs` alone does not rewrite the file. A missing counter is reconstructed from
+command that changes records; commands that only show information do not rewrite the file. A missing counter is reconstructed from
 stored IDs. A counter below an existing ID is advanced automatically. Invalid or duplicate IDs make the file
 invalid. The counter accepts 1 through 2147483648; the final value indicates that no new IDs are available.
 Each opening must have all three fields and satisfy the job model's validation rules: titles and departments are
@@ -1015,7 +1017,7 @@ The file must contain exactly one JSON object. Duplicate field names, including 
 non-whitespace content after the object make the file invalid and trigger the backup/recovery described below.
 
 <div markdown="span" class="alert alert-warning">:exclamation: **Caution:**
-If your changes make the data file invalid, HireBase starts with no candidates, job openings or events at the next run. Before that happens, it copies the invalid file to `[JAR file location]/data/hirebase-invalid-<yyyyMMdd-HHmmss>.json` so that you can fix it and restore your data, and the result box shows a message naming that copy. The original file stays in place until you run a command that [saves data](#saving-the-data), which includes `find`, `help` and `exit`. To leave without replacing it, close the window instead of running `exit`. Still, we recommend backing up the file before editing it.<br>
+If your changes make the data file invalid, HireBase starts with no candidates, job openings or events at the next run. Before that happens, it copies the invalid file to `[JAR file location]/data/hirebase-invalid-<yyyyMMdd-HHmmss>.json` so that you can fix it and restore your data, and the result box shows a message naming that copy. The original file stays in place until you run a command that [changes records](#saving-the-data), such as `add candidate` or `clear`. Commands that only show information, and `exit`, do not replace it. Still, we recommend backing up the file before editing it.<br>
 Furthermore, certain edits can cause the HireBase to behave in unexpected ways (e.g., if a value entered is outside of the acceptable range). Therefore, edit the data file only if you are confident that you can update it correctly.
 </div>
 
